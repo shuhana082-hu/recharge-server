@@ -1,0 +1,145 @@
+'use strict';
+const crypto = require('crypto');
+const jwt = require('jsonwebtoken');
+const db = require('./db');
+
+/* ---------------- অপারেটর ---------------- */
+const OPERATORS = {
+  gp:     { name: 'গ্রামীণফোন', prefixes: ['013', '017'] },
+  robi:   { name: 'রবি',         prefixes: ['018'] },
+  bl:     { name: 'বাংলালিংক',   prefixes: ['014', '019'] },
+  airtel: { name: 'এয়ারটেল',    prefixes: ['016'] },
+  tt:     { name: 'টেলিটক',      prefixes: ['015'] },
+};
+const PHONE_RE = /^01[3-9]\d{8}$/;
+const isPhone = (s) => typeof s === 'string' && PHONE_RE.test(s);
+function detectOperator(num) {
+  const p = String(num).slice(0, 3);
+  for (const [k, v] of Object.entries(OPERATORS)) if (v.prefixes.includes(p)) return k;
+  return null;
+}
+
+/* ---------------- এরর ---------------- */
+class HttpError extends Error {
+  constructor(status, message) { super(message); this.status = status; }
+}
+const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
+
+/* ---------------- আইডি ও সময় ---------------- */
+// সময় অনুযায়ী সাজানো আইডি (নতুনটা সবার উপরে দেখাতে সুবিধা)
+const genId = () => String(Date.now()).padStart(13, '0') + crypto.randomBytes(3).toString('hex');
+const shortNo = (id) => id.slice(-7).toUpperCase();
+const now = () => Date.now();
+// বাংলাদেশ সময় (UTC+6) অনুযায়ী আজকের শুরু
+function startOfTodayBD() {
+  const off = 6 * 3600 * 1000;
+  const d = new Date(Date.now() + off);
+  d.setUTCHours(0, 0, 0, 0);
+  return d.getTime() - off;
+}
+
+/* ---------------- সেটিংস ---------------- */
+const DEFAULT_SETTINGS = {
+  appName: 'রিচার্জ জোন',
+  notice: 'স্বাগতম! মোবাইল রিচার্জ ও অফার এখন এক জায়গায়।',
+  supportPhone: '',
+  supportWhatsapp: '',
+  supportTelegram: '',
+  payments: {
+    bkash:  { enabled: true,  number: '', kind: 'Personal' },
+    nagad:  { enabled: true,  number: '', kind: 'Personal' },
+    rocket: { enabled: false, number: '', kind: 'Personal' },
+    upay:   { enabled: false, number: '', kind: 'Personal' },
+  },
+  minDeposit: 20,
+  maxDeposit: 20000,
+  rechargeMin: 10,
+  rechargeMax: 1000,
+  orderingEnabled: true,
+  registrationOpen: true,
+  maintenance: false,
+};
+const isObj = (x) => x && typeof x === 'object' && !Array.isArray(x);
+function deepMerge(base, over) {
+  const out = { ...base };
+  for (const k of Object.keys(over || {})) {
+    out[k] = isObj(base[k]) && isObj(over[k]) ? deepMerge(base[k], over[k]) : over[k];
+  }
+  return out;
+}
+let settingsCache = { at: 0, val: null };
+async function getSettings(force = false) {
+  if (!force && settingsCache.val && Date.now() - settingsCache.at < 8000) return settingsCache.val;
+  const s = await db.get('settings', 'main');
+  if (s) delete s.id;
+  settingsCache = { at: Date.now(), val: deepMerge(DEFAULT_SETTINGS, s || {}) };
+  return settingsCache.val;
+}
+function clearSettingsCache() { settingsCache = { at: 0, val: null }; }
+
+/* ---------------- অথেনটিকেশন ---------------- */
+const IS_PROD = process.env.NODE_ENV === 'production';
+let JWT_SECRET = process.env.JWT_SECRET;
+if (!JWT_SECRET) {
+  JWT_SECRET = crypto.randomBytes(32).toString('hex');
+  console.warn('⚠️  JWT_SECRET সেট করা নেই। সার্ভার রিস্টার্ট হলে সবাই লগআউট হয়ে যাবে। Render-এ JWT_SECRET দিন।');
+}
+const signUser = (phone) => jwt.sign({ sub: phone, role: 'user' }, JWT_SECRET, { expiresIn: '30d' });
+const signAdmin = () => jwt.sign({ sub: 'admin', role: 'admin' }, JWT_SECRET, { expiresIn: '12h' });
+
+function readToken(req) {
+  const h = req.headers.authorization || '';
+  if (!h.startsWith('Bearer ')) throw new HttpError(401, 'লগইন করুন');
+  try { return jwt.verify(h.slice(7), JWT_SECRET); } catch (_) { throw new HttpError(401, 'সেশন শেষ, আবার লগইন করুন'); }
+}
+const requireUser = wrap(async (req, _res, next) => {
+  const t = readToken(req);
+  if (t.role !== 'user') throw new HttpError(401, 'লগইন করুন');
+  const u = await db.get('users', t.sub);
+  if (!u) throw new HttpError(401, 'অ্যাকাউন্ট পাওয়া যায়নি');
+  if (u.status === 'blocked') throw new HttpError(403, 'আপনার অ্যাকাউন্ট বন্ধ করা হয়েছে। সাপোর্টে যোগাযোগ করুন।');
+  req.user = u;
+  next();
+});
+const requireAdmin = (req, _res, next) => {
+  try {
+    const t = readToken(req);
+    if (t.role !== 'admin') throw new HttpError(403, 'অনুমতি নেই');
+    next();
+  } catch (e) { next(e); }
+};
+const safeEqual = (a, b) => {
+  const x = crypto.createHash('sha256').update(String(a)).digest();
+  const y = crypto.createHash('sha256').update(String(b)).digest();
+  return crypto.timingSafeEqual(x, y);
+};
+
+const publicUser = (u) => ({
+  phone: u.id, name: u.name, balance: u.balance, status: u.status, createdAt: u.createdAt,
+});
+
+/* ---------------- লেজার (প্রতিটি টাকার হিসাব) ---------------- */
+function ledgerDoc(uid, type, amount, balanceAfter, ref, note) {
+  const id = genId();
+  return [id, { uid, type, amount, balanceAfter, ref: ref || null, note: note || '', createdAt: now() }];
+}
+
+/* ---------------- ইন-অ্যাপ নোটিফিকেশন ---------------- */
+function notifDoc(uid, title, body, type, ref) {
+  const id = genId();
+  return [id, { uid, title, body, type, ref: ref || null, createdAt: now() }];
+}
+
+/* ---------------- ইনপুট ভ্যালিডেশন ---------------- */
+const str = (v, max = 200) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+function int(v) {
+  const n = typeof v === 'string' && v.trim() !== '' ? Number(v) : v;
+  return Number.isInteger(n) ? n : NaN;
+}
+
+module.exports = {
+  OPERATORS, isPhone, detectOperator, HttpError, wrap, genId, shortNo, now, startOfTodayBD,
+  DEFAULT_SETTINGS, getSettings, clearSettingsCache,
+  IS_PROD, signUser, signAdmin, requireUser, requireAdmin, safeEqual, publicUser,
+  ledgerDoc, notifDoc, str, int,
+};

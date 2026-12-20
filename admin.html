@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>অ্যাডমিন প্যানেল</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#10261C;--paper:#F3F5F0;--card:#fff;--line:#DCE3D9;--muted:#5B6C61;--brand:#0C5B43;--brand-soft:#E3F1EA;--danger:#B3261E;--danger-soft:#FBE9E7;--ok:#1B7F43;--ok-soft:#E2F3E8;--warn:#8A5A00;--warn-soft:#FFF1D6;--blue:#1A4E8A;--blue-soft:#E3EEFB}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:'Hind Siliguri',system-ui,'Noto Sans Bengali',sans-serif;font-size:15px;line-height:1.45}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #7FC9A8;outline-offset:2px}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px 40px}
+header{background:var(--brand);color:#fff;position:sticky;top:0;z-index:10}
+header .in{max-width:1100px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header b{font-size:18px}
+nav{display:flex;gap:4px;flex-wrap:wrap;flex:1}
+nav button{background:none;border:0;color:#cfe8dc;padding:8px 12px;border-radius:10px;font-weight:600;position:relative}
+nav button.on{background:#ffffff26;color:#fff}
+nav .dot{position:absolute;top:2px;right:2px;background:#E5B84B;color:#3b2d00;border-radius:99px;font-size:11px;min-width:18px;height:18px;display:grid;place-items:center;padding:0 5px;font-weight:700}
+.out{background:#ffffff26;border:0;color:#fff;padding:7px 12px;border-radius:10px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:16px 0}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.stat small{color:var(--muted);display:block}
+.stat b{font-size:24px;font-variant-numeric:tabular-nums}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:14px 0}
+.bar .grow{flex:1}
+.inp{padding:9px 11px;border:1.5px solid var(--line);border-radius:10px;background:#fff;min-width:0;width:100%}
+.bar .inp{width:auto}
+.btn{border:0;border-radius:10px;padding:9px 14px;background:var(--brand);color:#fff;font-weight:600}
+.btn.sm{padding:6px 10px;font-size:14px}
+.btn.ok{background:var(--ok)} .btn.bad{background:var(--danger)} .btn.gray{background:#e4e9e1;color:var(--ink)} .btn.blue{background:var(--blue)}
+.btn:disabled{opacity:.5}
+.tw{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:640px}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:13px;color:var(--muted);font-weight:600;background:#f8faf6;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+td .acts{display:flex;gap:6px;flex-wrap:wrap}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px}
+.pill.pending{background:var(--warn-soft);color:var(--warn)} .pill.processing{background:var(--blue-soft);color:var(--blue)}
+.pill.completed,.pill.approved,.pill.active{background:var(--ok-soft);color:var(--ok)}
+.pill.failed,.pill.rejected,.pill.blocked{background:var(--danger-soft);color:var(--danger)}
+.mono{font-variant-numeric:tabular-nums;font-weight:600}
+.copy{background:none;border:0;color:var(--brand);font-weight:600;padding:0 4px}
+.empty{padding:30px;text-align:center;color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:14px 0}
+.card h3{margin:0 0 10px;font-size:17px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.f label{display:block;font-size:13px;font-weight:600;margin:0 0 4px;color:var(--muted)}
+.f.chk label{display:flex;gap:8px;align-items:center;color:var(--ink);font-size:15px;margin:6px 0}
+.f.chk input{width:auto}
+#login{max-width:360px;margin:12vh auto;padding:0 16px}
+#toast{position:fixed;right:14px;bottom:14px;z-index:50}
+.tt{background:var(--ink);color:#fff;padding:10px 14px;border-radius:10px;margin-top:8px}
+.tt.err{background:var(--danger)}
+.back{position:fixed;inset:0;background:#0006;display:grid;place-items:center;z-index:40;padding:14px}
+.modal{background:#fff;border-radius:16px;padding:18px;width:100%;max-width:460px;max-height:90vh;overflow:auto}
+.modal h3{margin:0 0 12px}
+.modal .btn+.btn{margin-left:8px}
+.small{font-size:13px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<div id="toast"></div>
+<div id="modal"></div>
+<script>
+'use strict';
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const nf = new Intl.NumberFormat('bn-BD');
+const money = (n) => '৳' + nf.format(n || 0);
+const when = (t) => new Date(t).toLocaleString('bn-BD', { day:'numeric', month:'short', hour:'numeric', minute:'2-digit' });
+const OPN = { gp:'গ্রামীণফোন', robi:'রবি', bl:'বাংলালিংক', airtel:'এয়ারটেল', tt:'টেলিটক' };
+const PAYN = { bkash:'বিকাশ', nagad:'নগদ', rocket:'রকেট', upay:'উপায়' };
+const STN = { pending:'অপেক্ষমান', processing:'প্রসেসিং', completed:'সফল', failed:'ব্যর্থ', approved:'অ্যাপ্রুভড', rejected:'বাতিল', active:'সক্রিয়', blocked:'ব্লক' };
+
+let token = null; try { token = sessionStorage.getItem('adm_token'); } catch (e) {}
+let tab = 'orders', ordStatus = 'pending', depStatus = 'pending', stats = null, timer = null, lastPending = null, sound = true;
+const state = { orders: [], deposits: [], users: [], offers: [], settings: null, uq: '' };
+
+async function api(method, url, body) {
+  let r;
+  try {
+    r = await fetch('/api/admin' + url, { method, headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  } catch (e) { throw new Error('সার্ভারের সাথে সংযোগ হয়নি'); }
+  let j = {}; try { j = await r.json(); } catch (e) {}
+  if (r.status === 401 && token) { logout(); throw new Error(j.error || 'আবার লগইন করুন'); }
+  if (!r.ok || j.ok === false) throw new Error(j.error || 'সমস্যা হয়েছে');
+  return j;
+}
+function toast(m, err) { const d = document.createElement('div'); d.className = 'tt' + (err ? ' err' : ''); d.textContent = m; $('#toast').appendChild(d); setTimeout(() => d.remove(), 3500); }
+function modal(html) { $('#modal').innerHTML = `<div class="back" onclick="if(event.target===this)closeModal()"><div class="modal">${html}</div></div>`; }
+function closeModal() { $('#modal').innerHTML = ''; }
+async function act(btn, fn) { btn.disabled = true; try { await fn(); } catch (e) { toast(e.message, true); } finally { btn.disabled = false; } }
+function beep() {
+  if (!sound) return;
+  try { const c = new (window.AudioContext || window.webkitAudioContext)(); const o = c.createOscillator(), g = c.createGain(); o.connect(g); g.connect(c.destination); o.frequency.value = 880; g.gain.value = .15; o.start(); o.stop(c.currentTime + .25); } catch (e) {}
+}
+function copy(t) { navigator.clipboard ? navigator.clipboard.writeText(t).then(() => toast('কপি হয়েছে: ' + t)) : toast(t); }
+
+/* ---------- লগইন ---------- */
+function showLogin() {
+  clearInterval(timer);
+  $('#root').innerHTML = `<div id="login"><div class="card"><h3>অ্যাডমিন লগইন</h3>
+    <div class="f" style="margin-bottom:10px"><label for="lu">ইউজারনেম</label><input id="lu" class="inp" autocomplete="username"></div>
+    <div class="f" style="margin-bottom:14px"><label for="lp">পাসওয়ার্ড</label><input id="lp" class="inp" type="password" autocomplete="current-password"></div>
+    <button class="btn" style="width:100%" onclick="login(this)">লগইন</button></div></div>`;
+  $('#lp').addEventListener('keydown', (e) => { if (e.key === 'Enter') login($('#login .btn')); });
+}
+function login(btn) {
+  act(btn, async () => {
+    const j = await api('POST', '/login', { username: $('#lu').value, password: $('#lp').value });
+    token = j.token; try { sessionStorage.setItem('adm_token', token); } catch (e) {}
+    start();
+  });
+}
+function logout() { token = null; try { sessionStorage.removeItem('adm_token'); } catch (e) {} showLogin(); }
+
+/* ---------- মূল কাঠামো ---------- */
+function start() {
+  const T = (id, l) => `<button id="t_${id}" onclick="setTab('${id}')">${l}<span class="dot" id="d_${id}" hidden></span></button>`;
+  $('#root').innerHTML = `
+    <header><div class="in"><b>অ্যাডমিন প্যানেল</b>
+      <nav>${T('orders', 'অর্ডার')}${T('deposits', 'ডিপোজিট')}${T('users', 'ইউজার')}${T('offers', 'অফার')}${T('broadcast', 'ঘোষণা')}${T('settings', 'সেটিংস')}</nav>
+      <label class="small" style="color:#cfe8dc;display:flex;gap:5px;align-items:center"><input type="checkbox" checked onchange="sound=this.checked">সাউন্ড</label>
+      <button class="out" onclick="logout()">লগআউট</button></div></header>
+    <div class="wrap"><div class="stats" id="stats"></div><div id="main"></div></div>`;
+  setTab(tab);
+  clearInterval(timer); timer = setInterval(poll, 10000);
+}
+function setTab(t) {
+  tab = t;
+  document.querySelectorAll('nav button').forEach((b) => b.classList.toggle('on', b.id === 't_' + t));
+  load();
+}
+async function poll() {
+  if (document.hidden) return;
+  try { await loadStats(); if (tab === 'orders' || tab === 'deposits') await load(true); } catch (e) {}
+}
+async function loadStats() {
+  stats = (await api('GET', '/stats')).stats;
+  const cur = stats.pendingOrders + stats.pendingDeposits;
+  if (lastPending !== null && cur > lastPending) { beep(); toast('নতুন রিকোয়েস্ট এসেছে'); }
+  lastPending = cur;
+  $('#stats').innerHTML = [
+    ['অপেক্ষমান অর্ডার', stats.pendingOrders], ['প্রসেসিং', stats.processingOrders], ['অপেক্ষমান ডিপোজিট', stats.pendingDeposits],
+    ['আজকের সফল রিচার্জ', money(stats.todayCompletedAmount)], ['আজকের অর্ডার', stats.todayOrders], ['মোট ইউজার', stats.users],
+  ].map(([l, v]) => `<div class="stat"><small>${l}</small><b>${typeof v === 'number' ? nf.format(v) : v}</b></div>`).join('');
+  const dot = (id, n) => { const d = $('#d_' + id); if (d) { d.hidden = !n; d.textContent = n; } };
+  dot('orders', stats.pendingOrders); dot('deposits', stats.pendingDeposits);
+}
+async function load(quiet) {
+  try {
+    await loadStats();
+    if (tab === 'orders') state.orders = (await api('GET', '/orders?limit=150' + (ordStatus ? '&status=' + ordStatus : ''))).orders;
+    if (tab === 'deposits') state.deposits = (await api('GET', '/deposits?limit=150' + (depStatus ? '&status=' + depStatus : ''))).deposits;
+    if (tab === 'users') state.users = (await api('GET', '/users?q=' + encodeURIComponent(state.uq))).users;
+    if (tab === 'offers') state.offers = (await api('GET', '/offers')).offers;
+    if (tab === 'broadcast') state.broadcasts = (await api('GET', '/broadcasts')).items;
+    if (tab === 'settings') state.settings = (await api('GET', '/settings')).settings;
+  } catch (e) { if (!quiet) toast(e.message, true); return; }
+  const active = document.activeElement;
+  if (quiet && active && ['INPUT', 'SELECT', 'TEXTAREA'].includes(active.tagName)) return;
+  ({ orders: vOrders, deposits: vDeposits, users: vUsers, offers: vOffers, broadcast: vBroadcast, settings: vSettings })[tab]();
+}
+const filterBar = (cur, setter, opts) => `<div class="bar">${opts.map(([v, l]) => `<button class="btn sm ${cur === v ? '' : 'gray'}" onclick="${setter}('${v}')">${l}</button>`).join('')}</div>`;
+
+/* ---------- অর্ডার ---------- */
+function vOrders() {
+  const rows = state.orders.map((o) => `<tr>
+    <td><span class="mono">${esc(o.number)}</span> <button class="copy" onclick="copy('${esc(o.number)}')">কপি</button><div class="small">${esc(OPN[o.operator] || o.operator)}${o.simType ? ' · ' + (o.simType === 'postpaid' ? 'পোস্টপেইড' : 'প্রিপেইড') : ''}</div></td>
+    <td>${esc(o.title)}<div class="small">#${esc(o.no)} · ${when(o.createdAt)}</div></td>
+    <td class="mono">${money(o.amount)} <button class="copy" onclick="copy('${o.amount}')">কপি</button></td>
+    <td>${esc(o.userName)}<div class="small">${esc(o.uid)}</div></td>
+    <td><span class="pill ${esc(o.status)}">${STN[o.status] || o.status}</span>${o.note ? `<div class="small">${esc(o.note)}</div>` : ''}</td>
+    <td><div class="acts">${(o.status === 'pending' || o.status === 'processing') ? `
+      ${o.status === 'pending' ? `<button class="btn sm blue" onclick="ordProc('${o.id}',this)">নিচ্ছি</button>` : ''}
+      <button class="btn sm ok" onclick="ordDone('${o.id}',this)">সফল</button>
+      <button class="btn sm bad" onclick="ordFail('${o.id}')">ব্যর্থ</button>` : ''}</div></td></tr>`).join('');
+  $('#main').innerHTML = filterBar(ordStatus, 'setOrdStatus', [['pending', 'অপেক্ষমান'], ['processing', 'প্রসেসিং'], ['completed', 'সফল'], ['failed', 'ব্যর্থ'], ['', 'সব']]) +
+    `<div class="tw">${rows ? `<table><thead><tr><th>নম্বর</th><th>বিবরণ</th><th>টাকা</th><th>ইউজার</th><th>অবস্থা</th><th></th></tr></thead><tbody>${rows}</tbody></table>` : '<div class="empty">কোনো অর্ডার নেই</div>'}</div>
+    <p class="small">ম্যানুয়াল মোডে: নম্বরটি কপি করে নিজের রিটেইলার অ্যাপ/সিম থেকে রিচার্জ করুন, তারপর "সফল" চাপুন। করা না গেলে "ব্যর্থ" চাপলে ইউজারের টাকা নিজে থেকেই ফেরত যাবে।</p>`;
+}
+function setOrdStatus(s) { ordStatus = s; load(); }
+function ordProc(id, b) { act(b, async () => { await api('POST', `/orders/${id}/processing`); load(); }); }
+function ordDone(id, b) { act(b, async () => { await api('POST', `/orders/${id}/complete`, {}); toast('সফল মার্ক হয়েছে'); load(); }); }
+function ordFail(id) {
+  modal(`<h3>অর্ডার ব্যর্থ করুন</h3><p class="small">ইউজারের টাকা ব্যালেন্সে ফেরত যাবে।</p>
+    <div class="f"><label>কারণ (ইউজার দেখবে)</label><input id="fn" class="inp" value="রিচার্জ করা সম্ভব হয়নি"></div>
+    <p style="margin-top:14px"><button class="btn bad" onclick="act(this,async()=>{await api('POST','/orders/${id}/fail',{note:$('#fn').value});closeModal();toast('রিফান্ড হয়েছে');load()})">ব্যর্থ ও রিফান্ড</button><button class="btn gray" onclick="closeModal()">বাতিল</button></p>`);
+}
+
+/* ---------- ডিপোজিট ---------- */
+function vDeposits() {
+  const rows = state.deposits.map((d) => `<tr>
+    <td class="mono">${money(d.amount)}</td>
+    <td>${esc(PAYN[d.method] || d.method)}<div class="small">প্রেরক: ${esc(d.senderNumber)}</div></td>
+    <td><span class="mono">${esc(d.trxId)}</span> <button class="copy" onclick="copy('${esc(d.trxId)}')">কপি</button><div class="small">${when(d.createdAt)}</div></td>
+    <td>${esc(d.userName)}<div class="small">${esc(d.uid)}</div></td>
+    <td><span class="pill ${esc(d.status)}">${STN[d.status] || d.status}</span>${d.note ? `<div class="small">${esc(d.note)}</div>` : ''}</td>
+    <td>${d.status === 'pending' ? `<div class="acts"><button class="btn sm ok" onclick="depOk('${esc(d.id)}','${esc(d.trxId)}',${d.amount},this)">অ্যাপ্রুভ</button><button class="btn sm bad" onclick="depNo('${esc(d.id)}')">বাতিল</button></div>` : ''}</td></tr>`).join('');
+  $('#main').innerHTML = filterBar(depStatus, 'setDepStatus', [['pending', 'অপেক্ষমান'], ['approved', 'অ্যাপ্রুভড'], ['rejected', 'বাতিল'], ['', 'সব']]) +
+    `<div class="tw">${rows ? `<table><thead><tr><th>টাকা</th><th>মাধ্যম</th><th>TrxID</th><th>ইউজার</th><th>অবস্থা</th><th></th></tr></thead><tbody>${rows}</tbody></table>` : '<div class="empty">কোনো রিকোয়েস্ট নেই</div>'}</div>
+    <p class="small">আপনার বিকাশ/নগদে আসা মেসেজে TrxID ও টাকার পরিমাণ মিলিয়ে তারপর অ্যাপ্রুভ করুন।</p>`;
+}
+function setDepStatus(s) { depStatus = s; load(); }
+function depOk(id, trx, amt, b) {
+  if (!confirm(`TrxID ${trx} — ${amt} টাকা আপনার পেমেন্ট নম্বরে এসেছে তো? অ্যাপ্রুভ করলে ইউজারের ব্যালেন্সে যোগ হবে।`)) return;
+  act(b, async () => { await api('POST', `/deposits/${id}/approve`, {}); toast('ব্যালেন্স যোগ হয়েছে'); load(); });
+}
+function depNo(id) {
+  modal(`<h3>ডিপোজিট বাতিল</h3><div class="f"><label>কারণ</label><input id="dn" class="inp" value="পেমেন্ট যাচাই করা যায়নি"></div>
+    <p style="margin-top:14px"><button class="btn bad" onclick="act(this,async()=>{await api('POST','/deposits/${id}/reject',{note:$('#dn').value});closeModal();load()})">বাতিল করুন</button><button class="btn gray" onclick="closeModal()">ফিরে যান</button></p>`);
+}
+
+/* ---------- ইউজার ---------- */
+function vUsers() {
+  const rows = state.users.map((u) => `<tr><td>${esc(u.name)}<div class="small">${esc(u.phone)}</div></td><td class="mono">${money(u.balance)}</td>
+    <td><span class="pill ${esc(u.status)}">${STN[u.status] || u.status}</span></td><td class="small">${when(u.createdAt)}</td>
+    <td><div class="acts"><button class="btn sm" onclick="balModal('${esc(u.phone)}')">ব্যালেন্স</button>
+      <button class="btn sm gray" onclick="ledgerModal('${esc(u.phone)}')">হিসাব</button>
+      <button class="btn sm gray" onclick="pwModal('${esc(u.phone)}')">পাসওয়ার্ড</button>
+      <button class="btn sm ${u.status === 'blocked' ? 'ok' : 'bad'}" onclick="blockUser('${esc(u.phone)}',${u.status !== 'blocked'},this)">${u.status === 'blocked' ? 'আনব্লক' : 'ব্লক'}</button></div></td></tr>`).join('');
+  $('#main').innerHTML = `<div class="bar"><input id="uq" class="inp grow" placeholder="নাম বা নম্বর দিয়ে খুঁজুন" value="${esc(state.uq)}" onkeydown="if(event.key==='Enter'){state.uq=this.value.trim();load()}"><button class="btn" onclick="state.uq=$('#uq').value.trim();load()">খুঁজুন</button></div>
+    <div class="tw">${rows ? `<table><thead><tr><th>ইউজার</th><th>ব্যালেন্স</th><th>অবস্থা</th><th>যোগ দিয়েছে</th><th></th></tr></thead><tbody>${rows}</tbody></table>` : '<div class="empty">কেউ নেই</div>'}</div>`;
+}
+function balModal(p) {
+  modal(`<h3>ব্যালেন্স পরিবর্তন — ${esc(p)}</h3><div class="f" style="margin-bottom:10px"><label>পরিমাণ (যোগ: 100, কাটা: -100)</label><input id="ba" class="inp" type="number" step="1"></div>
+    <div class="f"><label>নোট</label><input id="bn" class="inp" placeholder="কেন করছেন"></div>
+    <p style="margin-top:14px"><button class="btn" onclick="act(this,async()=>{const j=await api('POST','/users/${esc(p)}/balance',{amount:Number($('#ba').value),note:$('#bn').value});closeModal();toast('নতুন ব্যালেন্স '+money(j.balance));load()})">সেভ</button><button class="btn gray" onclick="closeModal()">বাতিল</button></p>`);
+}
+function pwModal(p) {
+  modal(`<h3>নতুন পাসওয়ার্ড — ${esc(p)}</h3><div class="f"><label>পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)</label><input id="np" class="inp"></div>
+    <p style="margin-top:14px"><button class="btn" onclick="act(this,async()=>{await api('POST','/users/${esc(p)}/password',{password:$('#np').value});closeModal();toast('পাসওয়ার্ড বদলানো হয়েছে')})">সেভ</button><button class="btn gray" onclick="closeModal()">বাতিল</button></p>`);
+}
+async function ledgerModal(p) {
+  try {
+    const items = (await api('GET', `/users/${p}/ledger`)).items;
+    const LT = { deposit: 'ডিপোজিট', order: 'অর্ডার', refund: 'রিফান্ড', adjust: 'অ্যাডজাস্ট' };
+    modal(`<h3>লেনদেন — ${esc(p)}</h3>${items.length ? `<table style="min-width:0">${items.map((x) => `<tr><td>${LT[x.type] || x.type}<div class="small">${esc(x.note)} · ${when(x.createdAt)}</div></td><td class="mono" style="color:${x.amount < 0 ? 'var(--danger)' : 'var(--ok)'}">${x.amount < 0 ? '−' : '+'}${money(Math.abs(x.amount))}</td><td class="small">${money(x.balanceAfter)}</td></tr>`).join('')}</table>` : '<div class="empty">কিছু নেই</div>'}
+      <p><button class="btn gray" onclick="closeModal()">বন্ধ</button></p>`);
+  } catch (e) { toast(e.message, true); }
+}
+function blockUser(p, blocked, b) { act(b, async () => { await api('POST', `/users/${p}/block`, { blocked }); load(); }); }
+
+/* ---------- অফার ---------- */
+const CATN = { internet:'ইন্টারনেট', minute:'মিনিট', combo:'কম্বো', sms:'এসএমএস', other:'অন্যান্য' };
+function vOffers() {
+  const rows = state.offers.map((o) => `<tr><td>${esc(OPN[o.operator] || o.operator)}</td><td>${esc(o.title)}<div class="small">${esc(CATN[o.category] || '')}${o.validity ? ' · ' + esc(o.validity) : ''}</div></td>
+    <td class="mono">${money(o.price)}</td><td><span class="pill ${o.active === false ? 'blocked' : 'active'}">${o.active === false ? 'বন্ধ' : 'চালু'}</span></td>
+    <td><div class="acts"><button class="btn sm" onclick="offerModal('${esc(o.id)}')">এডিট</button><button class="btn sm bad" onclick="offerDel('${esc(o.id)}',this)">মুছুন</button></div></td></tr>`).join('');
+  $('#main').innerHTML = `<div class="bar"><button class="btn" onclick="offerModal()">+ নতুন অফার</button><span class="small">দাম ও অফার সবসময় নিজে যাচাই করে দিন। অ্যাপে এখানকার তথ্যই দেখাবে।</span></div>
+    <div class="tw">${rows ? `<table><thead><tr><th>অপারেটর</th><th>অফার</th><th>দাম</th><th>অবস্থা</th><th></th></tr></thead><tbody>${rows}</tbody></table>` : '<div class="empty">কোনো অফার নেই। "নতুন অফার" চাপুন।</div>'}</div>`;
+}
+function offerModal(id) {
+  const o = id ? state.offers.find((x) => x.id === id) : { operator: 'gp', category: 'internet', active: true, sort: 0 };
+  const sel = (m, cur) => Object.entries(m).map(([k, v]) => `<option value="${k}" ${k === cur ? 'selected' : ''}>${v}</option>`).join('');
+  modal(`<h3>${id ? 'অফার এডিট' : 'নতুন অফার'}</h3><div class="grid">
+    <div class="f"><label>অপারেটর</label><select id="oo" class="inp">${sel(OPN, o.operator)}</select></div>
+    <div class="f"><label>ধরন</label><select id="oc" class="inp">${sel(CATN, o.category)}</select></div>
+    <div class="f" style="grid-column:1/-1"><label>অফারের নাম</label><input id="ot" class="inp" value="${esc(o.title || '')}" placeholder="যেমন ৫ জিবি ইন্টারনেট"></div>
+    <div class="f"><label>দাম (টাকা)</label><input id="op" class="inp" type="number" value="${o.price || ''}"></div>
+    <div class="f"><label>মেয়াদ</label><input id="ov" class="inp" value="${esc(o.validity || '')}" placeholder="৭ দিন"></div>
+    <div class="f" style="grid-column:1/-1"><label>বিবরণ (ঐচ্ছিক)</label><input id="od" class="inp" value="${esc(o.description || '')}"></div>
+    <div class="f"><label>সাজানোর ক্রম (ছোট আগে)</label><input id="os" class="inp" type="number" value="${o.sort || 0}"></div>
+    <div class="f chk"><label><input id="oa" type="checkbox" ${o.active !== false ? 'checked' : ''}> অ্যাপে দেখাও</label></div></div>
+    <p style="margin-top:14px"><button class="btn" onclick="offerSave('${id || ''}',this)">সেভ</button><button class="btn gray" onclick="closeModal()">বাতিল</button></p>`);
+}
+function offerSave(id, b) {
+  act(b, async () => {
+    const body = { operator: $('#oo').value, category: $('#oc').value, title: $('#ot').value, price: Number($('#op').value), validity: $('#ov').value, description: $('#od').value, sort: Number($('#os').value) || 0, active: $('#oa').checked };
+    await api(id ? 'PUT' : 'POST', '/offers' + (id ? '/' + id : ''), body);
+    closeModal(); toast('সেভ হয়েছে'); load();
+  });
+}
+function offerDel(id, b) { if (!confirm('অফারটি মুছে ফেলবেন?')) return; act(b, async () => { await api('DELETE', '/offers/' + id); load(); }); }
+
+/* ---------- ঘোষণা ---------- */
+function vBroadcast() {
+  const rows = (state.broadcasts || []).map((b) => `<tr><td>${esc(b.title)}<div class="small">${esc(b.body)}</div></td><td class="small">${when(b.createdAt)}</td></tr>`).join('');
+  $('#main').innerHTML = `<div class="card"><h3>সব ইউজারকে নোটিফিকেশন পাঠান</h3>
+    <div class="f" style="margin-bottom:10px"><label>শিরোনাম</label><input id="bt" class="inp" maxlength="60" placeholder="যেমন: নতুন অফার এসেছে"></div>
+    <div class="f" style="margin-bottom:12px"><label>বার্তা</label><input id="bb" class="inp" maxlength="200" placeholder="ছোট করে লিখুন"></div>
+    <button class="btn" onclick="sendBroadcast(this)">সবাইকে পাঠান</button>
+    <p class="small">অ্যাপ ইনস্টল করা সবার ফোনে পুশ যাবে, আর সবার অ্যাপের নোটিফিকেশন তালিকায়ও থাকবে।</p></div>
+    <div class="tw">${rows ? `<table><thead><tr><th>পাঠানো ঘোষণা</th><th>সময়</th></tr></thead><tbody>${rows}</tbody></table>` : '<div class="empty">এখনো কোনো ঘোষণা পাঠানো হয়নি</div>'}</div>`;
+}
+function sendBroadcast(b) {
+  if (!confirm('সব ইউজারকে এই নোটিফিকেশন পাঠাবেন?')) return;
+  act(b, async () => { await api('POST', '/broadcasts', { title: $('#bt').value, body: $('#bb').value }); toast('পাঠানো হয়েছে'); load(); });
+}
+
+/* ---------- সেটিংস ---------- */
+function vSettings() {
+  const s = state.settings;
+  const pay = Object.keys(PAYN).map((m) => { const p = s.payments[m] || {}; return `<div class="card" style="margin:0"><h3>${PAYN[m]}</h3>
+    <div class="f chk"><label><input id="pe_${m}" type="checkbox" ${p.enabled ? 'checked' : ''}> চালু</label></div>
+    <div class="f" style="margin-bottom:8px"><label>নম্বর</label><input id="pn_${m}" class="inp" inputmode="numeric" maxlength="11" value="${esc(p.number || '')}" placeholder="01XXXXXXXXX"></div>
+    <div class="f"><label>ধরন</label><select id="pk_${m}" class="inp">${['Personal', 'Agent', 'Merchant'].map((k) => `<option ${p.kind === k ? 'selected' : ''}>${k}</option>`).join('')}</select></div></div>`; }).join('');
+  const t = (id, l, v, ph) => `<div class="f"><label>${l}</label><input id="${id}" class="inp" value="${esc(v)}" placeholder="${ph || ''}"></div>`;
+  const n = (id, l, v) => `<div class="f"><label>${l}</label><input id="${id}" class="inp" type="number" value="${v}"></div>`;
+  const c = (id, l, v) => `<div class="f chk"><label><input id="${id}" type="checkbox" ${v ? 'checked' : ''}> ${l}</label></div>`;
+  $('#main').innerHTML = `
+    <div class="card"><h3>সাধারণ</h3><div class="grid">${t('s_name', 'অ্যাপের নাম', s.appName)}${t('s_notice', 'হোম স্ক্রিনের নোটিশ', s.notice)}</div></div>
+    <div class="card"><h3>পেমেন্ট নম্বর (ইউজার এই নম্বরে টাকা পাঠাবে)</h3><div class="grid">${pay}</div></div>
+    <div class="card"><h3>সীমা</h3><div class="grid">${n('s_dmin', 'সর্বনিম্ন ডিপোজিট', s.minDeposit)}${n('s_dmax', 'সর্বোচ্চ ডিপোজিট', s.maxDeposit)}${n('s_rmin', 'সর্বনিম্ন রিচার্জ', s.rechargeMin)}${n('s_rmax', 'সর্বোচ্চ রিচার্জ', s.rechargeMax)}</div></div>
+    <div class="card"><h3>সাপোর্ট</h3><div class="grid">${t('s_sp', 'ফোন নম্বর', s.supportPhone)}${t('s_sw', 'হোয়াটসঅ্যাপ নম্বর', s.supportWhatsapp)}${t('s_st', 'টেলিগ্রাম ইউজারনেম', s.supportTelegram, '@username')}</div></div>
+    <div class="card"><h3>নিয়ন্ত্রণ</h3>${c('s_ord', 'অর্ডার নেওয়া চালু', s.orderingEnabled)}${c('s_reg', 'নতুন রেজিস্ট্রেশন চালু', s.registrationOpen)}${c('s_mt', 'মেইনটেনেন্স মোড (সব অর্ডার বন্ধ)', s.maintenance)}</div>
+    <button class="btn" onclick="saveSettings(this)">সব সেভ করুন</button>`;
+}
+function saveSettings(b) {
+  act(b, async () => {
+    const payments = {};
+    for (const m of Object.keys(PAYN)) payments[m] = { enabled: $('#pe_' + m).checked, number: $('#pn_' + m).value.trim(), kind: $('#pk_' + m).value };
+    await api('PUT', '/settings', {
+      appName: $('#s_name').value, notice: $('#s_notice').value, payments,
+      minDeposit: Number($('#s_dmin').value), maxDeposit: Number($('#s_dmax').value),
+      rechargeMin: Number($('#s_rmin').value), rechargeMax: Number($('#s_rmax').value),
+      supportPhone: $('#s_sp').value, supportWhatsapp: $('#s_sw').value, supportTelegram: $('#s_st').value,
+      orderingEnabled: $('#s_ord').checked, registrationOpen: $('#s_reg').checked, maintenance: $('#s_mt').checked,
+    });
+    toast('সেটিংস সেভ হয়েছে');
+  });
+}
+
+token ? start() : showLogin();
+</script>
+</body>
+</html>

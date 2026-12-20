@@ -1,0 +1,617 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0C5B43">
+<title>রিচার্জ জোন</title>
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#10261C; --paper:#F3F5F0; --card:#FFFFFF; --line:#DCE3D9; --muted:#5B6C61;
+  --brand:#0C5B43; --brand-2:#0F7A58; --brand-soft:#E3F1EA; --gold:#E5B84B;
+  --danger:#B3261E; --danger-soft:#FBE9E7; --ok:#1B7F43; --ok-soft:#E2F3E8; --warn:#8A5A00; --warn-soft:#FFF1D6;
+  --safe-b:env(safe-area-inset-bottom,0px); --safe-t:env(safe-area-inset-top,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--paper);color:var(--ink);font-family:'Hind Siliguri',system-ui,-apple-system,'Segoe UI',Roboto,'Noto Sans Bengali',sans-serif;font-size:16px;line-height:1.5}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--brand)}
+:focus-visible{outline:3px solid #7FC9A8;outline-offset:2px}
+#app{max-width:520px;margin:0 auto;min-height:100vh;position:relative}
+
+/* ---------- হেডার ---------- */
+.top{display:flex;align-items:center;justify-content:space-between;padding:calc(14px + var(--safe-t)) 18px 10px}
+.brand{font-weight:700;font-size:20px;letter-spacing:.2px;color:var(--brand)}
+.top .iconbtn{position:relative;width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center}
+.page{padding:6px 18px calc(96px + var(--safe-b))}
+h1.title{font-size:22px;margin:6px 0 14px;font-weight:700}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+
+/* ---------- সিম-কার্ড ব্যালেন্স ---------- */
+.sim{position:relative;background:var(--brand);color:#fff;padding:20px 20px 18px;margin:4px 0 18px;
+  clip-path:polygon(0 0,calc(100% - 34px) 0,100% 34px,100% 100%,0 100%);border-radius:18px 0 18px 18px;overflow:hidden}
+.sim::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(115deg,rgba(255,255,255,.045) 0 2px,transparent 2px 14px);pointer-events:none}
+.chip{width:46px;height:34px;border-radius:7px;background:var(--gold);position:relative;margin-bottom:18px;
+  background-image:linear-gradient(#0003 0 0),linear-gradient(#0003 0 0),linear-gradient(90deg,#0003 0 0);
+  background-size:100% 1.5px,100% 1.5px,1.5px 100%;background-position:0 11px,0 22px,22px 0;background-repeat:no-repeat}
+.sim .lbl{font-size:13px;opacity:.8}
+.sim .bal{font-size:38px;font-weight:700;line-height:1.1;margin:2px 0 14px;font-variant-numeric:tabular-nums}
+.sim .row{display:flex;align-items:center;justify-content:space-between;gap:10px;position:relative;z-index:1}
+.sim .who{font-size:14px;opacity:.9;min-width:0}
+.sim .who b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btn-gold{background:var(--gold);color:#3b2d00;border:0;border-radius:12px;padding:10px 16px;font-weight:700;white-space:nowrap}
+
+/* ---------- কুইক অ্যাকশন ---------- */
+.actions{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 22px}
+.act{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:7px;padding:4px 0;font-size:14px;font-weight:500}
+.act i{width:56px;height:56px;border-radius:18px;background:var(--brand-soft);color:var(--brand);display:grid;place-items:center}
+.act:active i{background:#cfe6da}
+
+.badge{position:absolute;top:-5px;right:-5px;background:var(--danger);color:#fff;font-size:11px;min-width:18px;height:18px;border-radius:99px;display:grid;place-items:center;padding:0 5px;font-weight:700;border:2px solid var(--paper)}
+.item.unread{background:var(--brand-soft)}
+/* ---------- নোটিশ ---------- */
+.notice{background:var(--warn-soft);color:var(--warn);border-radius:12px;padding:10px 14px;font-size:14px;margin:0 0 18px}
+
+/* ---------- সেকশন ও লিস্ট ---------- */
+.sec{display:flex;align-items:baseline;justify-content:space-between;margin:6px 0 4px}
+.sec h2{font-size:17px;margin:0;font-weight:700}
+.sec a,.link{font-size:14px;font-weight:600;color:var(--brand);background:none;border:0;padding:6px 0;text-decoration:none}
+.list{background:var(--card);border:1px solid var(--line);border-radius:16px}
+.item{display:flex;gap:12px;align-items:center;padding:13px 14px;border-bottom:1px solid var(--line);width:100%;background:none;border-left:0;border-right:0;border-top:0;text-align:left}
+.item:last-child{border-bottom:0}
+button.item:active{background:#f6f8f4}
+.av{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;flex:none;font-size:15px}
+.item .mid{flex:1;min-width:0}
+.item .t{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .s{font-size:13px;color:var(--muted)}
+.item .end{text-align:right;flex:none}
+.amt{font-weight:700;font-variant-numeric:tabular-nums}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;margin-top:3px}
+.pill.pending{background:var(--warn-soft);color:var(--warn)}
+.pill.processing{background:#E3EEFB;color:#1A4E8A}
+.pill.completed,.pill.approved{background:var(--ok-soft);color:var(--ok)}
+.pill.failed,.pill.rejected{background:var(--danger-soft);color:var(--danger)}
+.empty{padding:28px 18px;text-align:center;color:var(--muted)}
+.empty b{display:block;color:var(--ink);margin-bottom:2px}
+
+/* ---------- ফর্ম ---------- */
+.field{margin:0 0 14px}
+.field label{display:block;font-size:14px;font-weight:600;margin:0 0 6px}
+.inp{width:100%;padding:13px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);font-size:17px}
+.inp:focus{border-color:var(--brand);outline:0;box-shadow:0 0 0 3px #bfe3d1}
+.hint{font-size:13px;color:var(--muted);margin-top:5px}
+.opchip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;color:#fff;margin-top:6px}
+.btn{width:100%;border:0;border-radius:14px;background:var(--brand);color:#fff;font-weight:700;font-size:17px;padding:14px 18px}
+.btn:disabled{opacity:.55}
+.btn.ghost{background:var(--brand-soft);color:var(--brand)}
+.btn.danger{background:var(--danger-soft);color:var(--danger)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.c{flex:none;padding:8px 15px;border-radius:99px;border:1.5px solid var(--line);background:var(--card);font-weight:600;font-size:15px}
+.c.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:#E6EBE3;border-radius:12px;padding:4px;margin:0 0 14px}
+.seg button{border:0;background:none;padding:10px;border-radius:9px;font-weight:600}
+.seg button.on{background:var(--card);box-shadow:0 1px 3px #0002}
+
+/* ---------- অফার ---------- */
+.offer{display:flex;align-items:center;gap:12px;padding:14px;border-bottom:1px solid var(--line)}
+.offer:last-child{border-bottom:0}
+.offer .mid{flex:1;min-width:0}
+.offer .t{font-weight:600}
+.offer .s{font-size:13px;color:var(--muted)}
+.buy{border:0;background:var(--brand);color:#fff;font-weight:700;padding:9px 16px;border-radius:11px;font-variant-numeric:tabular-nums}
+
+/* ---------- পেমেন্ট ---------- */
+.paybox{background:var(--brand-soft);border-radius:16px;padding:14px 16px;margin:0 0 16px}
+.paybox ol{margin:6px 0 0;padding-left:20px;font-size:14px}
+.numrow{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--card);border-radius:12px;padding:10px 12px;margin:10px 0 4px;border:1px solid #cfe3d8}
+.numrow b{font-size:20px;letter-spacing:.5px;font-variant-numeric:tabular-nums}
+.copy{border:1.5px solid var(--brand);background:none;color:var(--brand);font-weight:700;border-radius:10px;padding:6px 12px}
+
+/* ---------- নেভিগেশন ---------- */
+.nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:6px 8px calc(6px + var(--safe-b));z-index:20}
+.nav .in{max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
+.nav button{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;font-size:12px;font-weight:500;color:var(--muted)}
+.nav button.on{color:var(--brand);font-weight:700}
+.nav button.mid{color:var(--brand)}
+.nav button.mid i{background:var(--brand);color:#fff;width:46px;height:46px;border-radius:15px;display:grid;place-items:center;margin-top:-18px;border:4px solid var(--paper)}
+
+/* ---------- শিট / টোস্ট ---------- */
+.back{position:fixed;inset:0;background:#0007;z-index:40;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--card);width:100%;max-width:520px;border-radius:22px 22px 0 0;padding:18px 18px calc(18px + var(--safe-b));max-height:88vh;overflow:auto;animation:up .18s ease-out}
+@keyframes up{from{transform:translateY(24px);opacity:.4}to{transform:none;opacity:1}}
+.sheet h3{margin:0 0 12px;font-size:19px}
+.kv{display:flex;justify-content:space-between;gap:14px;padding:9px 0;border-bottom:1px dashed var(--line)}
+.kv:last-of-type{border-bottom:0}
+.kv span:first-child{color:var(--muted)}
+.kv b{text-align:right;font-variant-numeric:tabular-nums}
+.sheet .btn+.btn{margin-top:10px}
+#toast{position:fixed;left:50%;bottom:calc(92px + var(--safe-b));transform:translateX(-50%);z-index:60;max-width:90%;pointer-events:none}
+.tt{background:var(--ink);color:#fff;padding:11px 16px;border-radius:12px;font-size:15px;box-shadow:0 6px 20px #0004;margin-top:8px;text-align:center}
+.tt.err{background:var(--danger)}
+
+/* ---------- লগইন ---------- */
+.auth{padding:calc(40px + var(--safe-t)) 22px 30px}
+.auth .logo{width:64px;height:64px;border-radius:18px;background:var(--brand);display:grid;place-items:center;margin-bottom:18px;clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,0 100%)}
+.auth h1{font-size:28px;margin:0 0 4px}
+.boot{display:grid;place-items:center;min-height:100vh;text-align:center;padding:30px;color:var(--muted)}
+.spin{width:34px;height:34px;border-radius:50%;border:4px solid #cfe3d8;border-top-color:var(--brand);animation:sp .8s linear infinite;margin:0 auto 14px}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.sheet,.spin{animation:none}}
+</style>
+</head>
+<body>
+<div id="app"><div class="boot"><div><div class="spin"></div><div id="bootmsg">লোড হচ্ছে…</div></div></div></div>
+<div id="toast"></div>
+<div id="sheetroot"></div>
+
+<script>
+'use strict';
+/* =========================================================
+   রিচার্জ জোন – ইউজার অ্যাপ
+   ========================================================= */
+const S = {
+  token: null, user: null, settings: null, ops: {}, view: 'home',
+  orders: [], deposits: [], ledger: [], offers: null,
+  offerOp: 'gp', offerCat: 'all', histTab: 'orders', payMethod: null, lastNumber: '', timer: null, unread: 0, unreadInit: false, pushed: null,
+};
+try { S.token = localStorage.getItem('rz_token'); S.lastNumber = localStorage.getItem('rz_last') || ''; } catch (e) {}
+
+const OPCOL = { gp:'#0A8FD1', robi:'#D6192F', bl:'#E8731A', airtel:'#9B1B30', tt:'#3F9A3B' };
+const CATS = { all:'সব', internet:'ইন্টারনেট', minute:'মিনিট', combo:'কম্বো', sms:'এসএমএস', other:'অন্যান্য' };
+const STATUS_BN = { pending:'অপেক্ষমান', processing:'প্রসেসিং', completed:'সফল', failed:'ব্যর্থ', approved:'অ্যাপ্রুভড', rejected:'বাতিল' };
+const PAY = { bkash:'বিকাশ', nagad:'নগদ', rocket:'রকেট', upay:'উপায়' };
+
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const nf = new Intl.NumberFormat('bn-BD');
+const money = (n) => '৳' + nf.format(n || 0);
+const when = (t) => new Date(t).toLocaleString('bn-BD', { day:'numeric', month:'short', hour:'numeric', minute:'2-digit' });
+
+const IC = {
+  home:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+  bolt:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+  tag:'<path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="8" cy="8" r="1.5"/>',
+  wallet:'<path d="M3 7a2 2 0 0 1 2-2h13v4"/><path d="M3 7v11a2 2 0 0 0 2 2h15V9H5a2 2 0 0 1-2-2z"/><circle cx="16.5" cy="14.5" r="1.2"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  help:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>',
+};
+const ico = (n, s = 24) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
+
+/* ---------- নেটওয়ার্ক ---------- */
+async function api(method, url, body) {
+  let r;
+  try {
+    r = await fetch('/api' + url, {
+      method,
+      headers: { 'Content-Type': 'application/json', ...(S.token ? { Authorization: 'Bearer ' + S.token } : {}) },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+  } catch (e) { throw new Error('ইন্টারনেট সংযোগ দেখুন, তারপর আবার চেষ্টা করুন'); }
+  let j = {}; try { j = await r.json(); } catch (e) {}
+  if (r.status === 401 && S.token) { logout(true); throw new Error(j.error || 'আবার লগইন করুন'); }
+  if (!r.ok || j.ok === false) throw new Error(j.error || 'কিছু একটা সমস্যা হয়েছে');
+  return j;
+}
+
+/* ---------- UI সহায়ক ---------- */
+function toast(msg, err) {
+  const d = document.createElement('div');
+  d.className = 'tt' + (err ? ' err' : ''); d.textContent = msg;
+  $('#toast').appendChild(d);
+  setTimeout(() => d.remove(), err ? 4200 : 2600);
+}
+function openSheet(html) {
+  $('#sheetroot').innerHTML = `<div class="back" onclick="if(event.target===this)closeSheet()"><div class="sheet" role="dialog" aria-modal="true">${html}</div></div>`;
+}
+function closeSheet() { $('#sheetroot').innerHTML = ''; }
+async function busy(btn, fn) {
+  const old = btn.textContent; btn.disabled = true; btn.textContent = 'অপেক্ষা করুন…';
+  try { await fn(); } catch (e) { toast(e.message, true); } finally { if (btn.isConnected) { btn.disabled = false; btn.textContent = old; } }
+}
+function operatorOf(num) {
+  const p = String(num).slice(0, 3);
+  for (const [k, v] of Object.entries(S.ops)) if (v.prefixes.includes(p)) return k;
+  return null;
+}
+const opName = (k) => (S.ops[k] ? S.ops[k].name : k);
+const avatar = (k) => `<span class="av" style="background:${OPCOL[k] || '#667'}">${esc((opName(k) || '?').slice(0, 1))}</span>`;
+const digits = (el) => { el.value = el.value.replace(/\D/g, '').slice(0, 11); };
+
+/* ---------- শুরু ---------- */
+async function boot() {
+  const slow = setTimeout(() => { const m = $('#bootmsg'); if (m) m.textContent = 'সার্ভার চালু হচ্ছে, ১ মিনিট পর্যন্ত লাগতে পারে…'; }, 4000);
+  try {
+    const j = await fetch('/api/settings').then((r) => r.json());
+    S.settings = j.settings; S.ops = j.operators;
+    document.title = S.settings.appName;
+    if (S.token) { try { const m = await api('GET', '/me'); S.user = m.user; } catch (e) { S.token = null; } }
+  } catch (e) {
+    clearTimeout(slow);
+    $('#app').innerHTML = `<div class="boot"><div><b>সংযোগ হয়নি</b><p>ইন্টারনেট চালু আছে কি না দেখুন।</p><button class="btn" onclick="location.reload()">আবার চেষ্টা করুন</button></div></div>`;
+    return;
+  }
+  clearTimeout(slow);
+  route();
+}
+function logout(silent) {
+  if (window.Android && S.pushed && S.token && !silent) api('DELETE', '/me/push-token', { token: S.pushed }).catch(() => {});
+  S.pushed = null; S.unread = 0; S.unreadInit = false;
+  S.token = null; S.user = null; try { localStorage.removeItem('rz_token'); } catch (e) {}
+  clearInterval(S.timer);
+  if (!silent) toast('লগআউট হয়েছে');
+  route();
+}
+
+/* ---------- রাউটার ---------- */
+const VIEWS = { home: vHome, recharge: vRecharge, offers: vOffers, addmoney: vAddMoney, history: vHistory, profile: vProfile, notifications: vNotifs };
+function go(v) { location.hash = '#/' + v; }
+function route() {
+  if (!S.user) { renderAuth('login'); return; }
+  const v = (location.hash.replace('#/', '') || 'home');
+  S.view = VIEWS[v] ? v : 'home';
+  registerPush();
+  refreshNotifs().then(() => { if (S.view !== 'notifications' && S.unread) render(true); });
+  clearInterval(S.timer);
+  S.timer = setInterval(() => { if (!document.hidden && !$('#sheetroot').innerHTML) refreshQuiet(); }, 15000);
+  render();
+}
+window.addEventListener('hashchange', route);
+async function refreshQuiet() {
+  try {
+    const m = await api('GET', '/me'); S.user = m.user;
+    await refreshNotifs();
+    if (S.view === 'home' || (S.view === 'history' && S.histTab === 'orders')) { S.orders = (await api('GET', '/orders?limit=50')).orders; }
+    if (S.view === 'home' || S.view === 'history' || S.view === 'profile') render(true);
+  } catch (e) {}
+}
+async function refreshNotifs() {
+  try {
+    const j = await api('GET', '/notifications');
+    if (S.unreadInit && j.unread > S.unread && S.view !== 'notifications' && j.items[0]) toast('🔔 ' + j.items[0].title);
+    S.unread = S.view === 'notifications' ? 0 : j.unread; S.unreadInit = true;
+  } catch (e) {}
+}
+// অ্যান্ড্রয়েড অ্যাপের ভেতরে চললে ফোনের পুশ টোকেন সার্ভারে জমা দেয়
+async function registerPush(tries) {
+  tries = tries || 0;
+  if (!window.Android || !S.token || !window.Android.getToken) return;
+  let t = ''; try { t = window.Android.getToken(); } catch (e) {}
+  if (t) {
+    if (S.pushed !== t) { try { await api('POST', '/me/push-token', { token: t }); S.pushed = t; } catch (e) {} }
+  } else if (tries < 8) setTimeout(() => registerPush(tries + 1), 3000);
+}
+function shell(inner, title) {
+  const tab = (id, label, icon, cls) => `<button class="${S.view === id ? 'on ' : ''}${cls || ''}" onclick="go('${id}')" aria-label="${label}"><i>${ico(icon, cls ? 26 : 24)}</i>${label}</button>`;
+  return `
+    <div class="top"><div class="brand">${esc(S.settings.appName)}</div>
+      <div style="display:flex;gap:8px">
+        <button class="iconbtn" onclick="go('notifications')" aria-label="নোটিফিকেশন">${ico('bell', 20)}${S.unread ? `<span class="badge">${S.unread > 9 ? '৯+' : nf.format(S.unread)}</span>` : ''}</button>
+        <button class="iconbtn" onclick="showHelp()" aria-label="সাহায্য">${ico('help', 20)}</button></div></div>
+    <div class="page">${title ? `<h1 class="title">${title}</h1>` : ''}${inner}</div>
+    <nav class="nav"><div class="in">
+      ${tab('home', 'হোম', 'home')}${tab('offers', 'অফার', 'tag')}${tab('recharge', 'রিচার্জ', 'bolt', 'mid')}${tab('history', 'হিস্ট্রি', 'clock')}${tab('profile', 'প্রোফাইল', 'user')}
+    </div></nav>`;
+}
+async function render(keepScroll) {
+  const y = window.scrollY;
+  const html = await VIEWS[S.view]();
+  $('#app').innerHTML = html;
+  if (keepScroll) window.scrollTo(0, y); else window.scrollTo(0, 0);
+}
+
+/* ---------- লগইন / রেজিস্টার ---------- */
+function renderAuth(mode) {
+  const s = S.settings; if (!s) return;
+  const reg = mode === 'register';
+  $('#app').innerHTML = `
+  <div class="auth">
+    <div class="logo">${ico('bolt', 32).replace('currentColor', '#E5B84B')}</div>
+    <h1>${esc(s.appName)}</h1>
+    <p class="muted" style="margin:0 0 24px">${reg ? 'নতুন অ্যাকাউন্ট খুলুন, ১ মিনিটেই হয়ে যাবে।' : 'আপনার অ্যাকাউন্টে লগইন করুন।'}</p>
+    ${reg ? `<div class="field"><label for="f_name">আপনার নাম</label><input id="f_name" class="inp" autocomplete="name" maxlength="40"></div>` : ''}
+    <div class="field"><label for="f_phone">মোবাইল নম্বর</label><input id="f_phone" class="inp" type="tel" inputmode="numeric" autocomplete="username" placeholder="01XXXXXXXXX" oninput="digits(this)"></div>
+    <div class="field"><label for="f_pass">পাসওয়ার্ড</label><input id="f_pass" class="inp" type="password" autocomplete="${reg ? 'new-password' : 'current-password'}" placeholder="${reg ? 'কমপক্ষে ৬ অক্ষর' : ''}"></div>
+    <button class="btn" id="authbtn" onclick="doAuth('${mode}',this)">${reg ? 'অ্যাকাউন্ট খুলুন' : 'লগইন'}</button>
+    <p style="text-align:center;margin-top:18px">${reg ? 'আগে থেকেই অ্যাকাউন্ট আছে?' : 'নতুন ব্যবহারকারী?'}
+      <button class="link" onclick="renderAuth('${reg ? 'login' : 'register'}')">${reg ? 'লগইন করুন' : 'অ্যাকাউন্ট খুলুন'}</button></p>
+    ${s.supportPhone || s.supportWhatsapp || s.supportTelegram ? `<p class="muted small" style="text-align:center">পাসওয়ার্ড ভুলে গেলে সাপোর্টে যোগাযোগ করুন: <button class="link" onclick="showHelp()">সাপোর্ট</button></p>` : ''}
+  </div>`;
+  const first = $(reg ? '#f_name' : '#f_phone'); if (first) first.focus();
+  $('#f_pass').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#authbtn').click(); });
+}
+function doAuth(mode, btn) {
+  busy(btn, async () => {
+    const body = { phone: $('#f_phone').value.trim(), password: $('#f_pass').value };
+    if (mode === 'register') body.name = $('#f_name').value.trim();
+    const j = await api('POST', mode === 'register' ? '/register' : '/login', body);
+    S.token = j.token; S.user = j.user; try { localStorage.setItem('rz_token', j.token); } catch (e) {}
+    S.orders = []; location.hash = '#/home'; route();
+  });
+}
+
+/* ---------- হোম ---------- */
+async function vHome() {
+  if (!S.orders.length) { try { S.orders = (await api('GET', '/orders?limit=50')).orders; } catch (e) {} }
+  const s = S.settings;
+  const recent = S.orders.slice(0, 4);
+  return shell(`
+    <section class="sim" aria-label="ব্যালেন্স">
+      <div class="chip"></div>
+      <div class="lbl">আপনার ব্যালেন্স</div>
+      <div class="bal">${money(S.user.balance)}</div>
+      <div class="row"><div class="who"><b>${esc(S.user.name)}</b>${esc(S.user.phone)}</div>
+        <button class="btn-gold" onclick="go('addmoney')">+ ব্যালেন্স যোগ</button></div>
+    </section>
+    ${s.maintenance ? `<div class="notice">সার্ভিস সাময়িক বন্ধ আছে। একটু পরে চেষ্টা করুন।</div>` : (s.notice ? `<div class="notice">${esc(s.notice)}</div>` : '')}
+    <div class="actions">
+      <button class="act" onclick="go('recharge')"><i>${ico('bolt', 26)}</i>রিচার্জ</button>
+      <button class="act" onclick="go('offers')"><i>${ico('tag', 26)}</i>অফার</button>
+      <button class="act" onclick="go('addmoney')"><i>${ico('wallet', 26)}</i>টাকা যোগ</button>
+      <button class="act" onclick="go('history')"><i>${ico('clock', 26)}</i>হিস্ট্রি</button>
+    </div>
+    <div class="sec"><h2>সাম্প্রতিক অর্ডার</h2>${recent.length ? `<button class="link" onclick="go('history')">সব দেখুন</button>` : ''}</div>
+    ${orderList(recent)}`);
+}
+
+function orderList(list) {
+  if (!list.length) return `<div class="list"><div class="empty"><b>এখনো কোনো অর্ডার নেই</b>প্রথম রিচার্জটি করে দেখুন।</div></div>`;
+  return `<div class="list">${list.map((o) => `
+    <button class="item" onclick="showOrder('${esc(o.id)}')">
+      ${avatar(o.operator)}
+      <div class="mid"><div class="t">${esc(o.number)}</div><div class="s">${esc(o.title)} · ${when(o.createdAt)}</div></div>
+      <div class="end"><div class="amt">${money(o.amount)}</div><span class="pill ${esc(o.status)}">${STATUS_BN[o.status] || esc(o.status)}</span></div>
+    </button>`).join('')}</div>`;
+}
+function showOrder(id) {
+  const o = S.orders.find((x) => x.id === id); if (!o) return;
+  openSheet(`
+    <h3>অর্ডার #${esc(o.no)}</h3>
+    <div class="kv"><span>অবস্থা</span><b><span class="pill ${esc(o.status)}" style="margin:0">${STATUS_BN[o.status] || ''}</span></b></div>
+    <div class="kv"><span>নম্বর</span><b>${esc(o.number)} (${esc(opName(o.operator))})</b></div>
+    <div class="kv"><span>বিবরণ</span><b>${esc(o.title)}</b></div>
+    <div class="kv"><span>পরিমাণ</span><b>${money(o.amount)}</b></div>
+    <div class="kv"><span>সময়</span><b>${when(o.createdAt)}</b></div>
+    ${o.note ? `<div class="kv"><span>নোট</span><b>${esc(o.note)}</b></div>` : ''}
+    ${o.status === 'failed' ? `<p class="small" style="color:var(--danger)">অর্ডারটি সম্পন্ন হয়নি। ${money(o.amount)} আপনার ব্যালেন্সে ফেরত দেওয়া হয়েছে।</p>` : ''}
+    ${o.status === 'pending' || o.status === 'processing' ? `<p class="small muted">অর্ডারটি প্রক্রিয়াধীন। সম্পন্ন হলে এখানে "সফল" দেখাবে।</p>` : ''}
+    <button class="btn ghost" onclick="closeSheet()" style="margin-top:12px">বন্ধ করুন</button>`);
+}
+
+/* ---------- রিচার্জ ---------- */
+async function vRecharge() {
+  const s = S.settings;
+  return shell(`
+    <div class="field"><label for="r_num">মোবাইল নম্বর</label>
+      <input id="r_num" class="inp" type="tel" inputmode="numeric" placeholder="01XXXXXXXXX" value="${esc(S.lastNumber)}" oninput="digits(this);rcheck()">
+      <div id="r_op"></div></div>
+    <div class="seg" role="tablist"><button id="r_pre" class="on" onclick="setSim('prepaid')">প্রিপেইড</button><button id="r_post" onclick="setSim('postpaid')">পোস্টপেইড</button></div>
+    <div class="field"><label for="r_amt">টাকার পরিমাণ</label>
+      <input id="r_amt" class="inp" type="tel" inputmode="numeric" placeholder="৳ ${s.rechargeMin} – ${s.rechargeMax}" oninput="this.value=this.value.replace(/\\D/g,'').slice(0,5);rcheck()">
+      <div class="chips" style="padding-top:10px">${[20, 50, 100, 200, 500].filter((v) => v >= s.rechargeMin && v <= s.rechargeMax).map((v) => `<button class="c" onclick="$('#r_amt').value=${v};rcheck()">${money(v)}</button>`).join('')}</div>
+      <div class="hint">আপনার ব্যালেন্স: ${money(S.user.balance)}</div></div>
+    <button class="btn" id="r_go" onclick="rconfirm()">রিচার্জ করুন</button>`, 'মোবাইল রিচার্জ');
+}
+let simType = 'prepaid';
+function setSim(t) { simType = t; $('#r_pre').classList.toggle('on', t === 'prepaid'); $('#r_post').classList.toggle('on', t === 'postpaid'); }
+function rcheck() {
+  const n = $('#r_num').value, el = $('#r_op'); if (!el) return;
+  const op = n.length >= 3 ? operatorOf(n) : null;
+  el.innerHTML = op ? `<span class="opchip" style="background:${OPCOL[op]}">${esc(opName(op))}</span>` : (n.length >= 3 ? '<span class="hint" style="color:var(--danger)">এই নম্বরের অপারেটর চেনা যায়নি</span>' : '');
+}
+function rconfirm() {
+  const n = $('#r_num').value.trim(), a = parseInt($('#r_amt').value, 10), s = S.settings;
+  if (!/^01[3-9]\d{8}$/.test(n)) return toast('সঠিক ১১ ডিজিটের নম্বর দিন', true);
+  const op = operatorOf(n); if (!op) return toast('এই নম্বরের অপারেটর চেনা যায়নি', true);
+  if (!(a >= s.rechargeMin && a <= s.rechargeMax)) return toast(`পরিমাণ ${money(s.rechargeMin)} থেকে ${money(s.rechargeMax)} এর মধ্যে দিন`, true);
+  if (a > S.user.balance) return needMoney(a);
+  confirmOrder({ type: 'recharge', number: n, amount: a, simType }, `${opName(op)} ${simType === 'postpaid' ? 'পোস্টপেইড' : 'প্রিপেইড'} রিচার্জ`, op);
+}
+function needMoney(a) {
+  openSheet(`<h3>ব্যালেন্স কম</h3><p>দরকার ${money(a)}, আছে ${money(S.user.balance)}। আগে ব্যালেন্স যোগ করুন।</p>
+    <button class="btn" onclick="closeSheet();go('addmoney')">ব্যালেন্স যোগ করুন</button><button class="btn ghost" onclick="closeSheet()">বন্ধ করুন</button>`);
+}
+function confirmOrder(payload, title, op) {
+  window._pay = payload;
+  openSheet(`<h3>অর্ডার নিশ্চিত করুন</h3>
+    <div class="kv"><span>নম্বর</span><b>${esc(payload.number)}</b></div>
+    <div class="kv"><span>অপারেটর</span><b>${esc(opName(op))}</b></div>
+    <div class="kv"><span>বিবরণ</span><b>${esc(title)}</b></div>
+    <div class="kv"><span>পরিমাণ</span><b>${money(payload.amount)}</b></div>
+    <div class="kv"><span>পরে ব্যালেন্স</span><b>${money(S.user.balance - payload.amount)}</b></div>
+    <p class="small muted">নম্বরটি আরেকবার মিলিয়ে নিন। ভুল নম্বরে পাঠানো রিচার্জ ফেরত পাওয়া যায় না।</p>
+    <button class="btn" onclick="placeOrder(this)">নিশ্চিত করুন</button><button class="btn ghost" onclick="closeSheet()">বাতিল</button>`);
+}
+function placeOrder(btn) {
+  busy(btn, async () => {
+    const j = await api('POST', '/orders', window._pay);
+    S.user.balance = j.balance; S.orders.unshift(j.order);
+    S.lastNumber = j.order.number; try { localStorage.setItem('rz_last', S.lastNumber); } catch (e) {}
+    openSheet(`<h3>অর্ডার জমা হয়েছে ✓</h3>
+      <p>অর্ডার নম্বর <b>#${esc(j.order.no)}</b>। রিচার্জ সম্পন্ন হলে হিস্ট্রিতে "সফল" দেখাবে।</p>
+      <button class="btn" onclick="closeSheet();go('history')">হিস্ট্রি দেখুন</button><button class="btn ghost" onclick="closeSheet();go('home')">হোমে যান</button>`);
+    if (S.view === 'recharge') $('#r_amt').value = '';
+  });
+}
+
+/* ---------- অফার ---------- */
+async function vOffers() {
+  if (!S.offers) { try { S.offers = (await api('GET', '/offers')).offers; } catch (e) { S.offers = []; toast(e.message, true); } }
+  const ops = Object.keys(S.ops);
+  const inOp = S.offers.filter((o) => o.operator === S.offerOp);
+  const cats = ['all', ...new Set(inOp.map((o) => o.category || 'other'))];
+  if (!cats.includes(S.offerCat)) S.offerCat = 'all';
+  const list = inOp.filter((o) => S.offerCat === 'all' || (o.category || 'other') === S.offerCat);
+  return shell(`
+    <div class="chips" role="tablist">${ops.map((k) => `<button class="c ${S.offerOp === k ? 'on' : ''}" onclick="S.offerOp='${k}';S.offerCat='all';render(true)">${esc(opName(k))}</button>`).join('')}</div>
+    ${cats.length > 2 ? `<div class="chips">${cats.map((c) => `<button class="c ${S.offerCat === c ? 'on' : ''}" onclick="S.offerCat='${c}';render(true)">${CATS[c] || c}</button>`).join('')}</div>` : ''}
+    <div class="list">${list.length ? list.map((o) => `
+      <div class="offer"><div class="mid"><div class="t">${esc(o.title)}</div>
+        <div class="s">${o.validity ? 'মেয়াদ ' + esc(o.validity) : ''}${o.description ? (o.validity ? ' · ' : '') + esc(o.description) : ''}</div></div>
+        <button class="buy" onclick="buyOffer('${esc(o.id)}')">${money(o.price)}</button></div>`).join('')
+      : `<div class="empty"><b>কোনো অফার নেই</b>${esc(opName(S.offerOp))}-এর অফার এখন যোগ করা হয়নি।</div>`}</div>`, 'অফার প্যাক');
+}
+function buyOffer(id) {
+  const o = S.offers.find((x) => x.id === id); if (!o) return;
+  window._offer = o;
+  const pre = operatorOf(S.lastNumber) === o.operator ? S.lastNumber : '';
+  openSheet(`<h3>${esc(o.title)}</h3>
+    <div class="kv"><span>অপারেটর</span><b>${esc(opName(o.operator))}</b></div>
+    <div class="kv"><span>দাম</span><b>${money(o.price)}</b></div>
+    ${o.validity ? `<div class="kv"><span>মেয়াদ</span><b>${esc(o.validity)}</b></div>` : ''}
+    <div class="field" style="margin-top:14px"><label for="o_num">যে নম্বরে নিবেন</label>
+      <input id="o_num" class="inp" type="tel" inputmode="numeric" placeholder="01XXXXXXXXX" value="${esc(pre)}" oninput="digits(this)"></div>
+    <button class="btn" onclick="offerNext()">এগিয়ে যান</button><button class="btn ghost" onclick="closeSheet()">বাতিল</button>`);
+}
+function offerNext() {
+  const o = window._offer, n = $('#o_num').value.trim();
+  if (!/^01[3-9]\d{8}$/.test(n)) return toast('সঠিক ১১ ডিজিটের নম্বর দিন', true);
+  const op = operatorOf(n);
+  if (op !== o.operator) return toast(`এই অফারটি শুধু ${opName(o.operator)} নম্বরের জন্য`, true);
+  if (o.price > S.user.balance) return needMoney(o.price);
+  confirmOrder({ type: 'offer', number: n, offerId: o.id, amount: o.price }, o.title, op);
+}
+
+/* ---------- ব্যালেন্স যোগ ---------- */
+async function vAddMoney() {
+  const s = S.settings;
+  const methods = Object.entries(s.payments).filter(([, p]) => p.enabled && p.number);
+  try { S.deposits = (await api('GET', '/deposits')).deposits; } catch (e) {}
+  if (!methods.length) {
+    return shell(`<div class="list"><div class="empty"><b>এখন ব্যালেন্স যোগ করা যাচ্ছে না</b>পেমেন্ট নম্বর এখনো সেট করা হয়নি। সাপোর্টে যোগাযোগ করুন।</div></div>`, 'ব্যালেন্স যোগ');
+  }
+  if (!methods.find(([k]) => k === S.payMethod)) S.payMethod = methods[0][0];
+  const p = s.payments[S.payMethod];
+  const m = PAY[S.payMethod];
+  return shell(`
+    <div class="chips">${methods.map(([k]) => `<button class="c ${S.payMethod === k ? 'on' : ''}" onclick="S.payMethod='${k}';render(true)">${PAY[k]}</button>`).join('')}</div>
+    <div class="paybox">
+      <b>${m}-এ টাকা পাঠান</b>
+      <div class="numrow"><div><div class="small muted">${esc(p.kind === 'Agent' ? 'এজেন্ট নম্বর (ক্যাশ ইন)' : p.kind === 'Merchant' ? 'মার্চেন্ট নম্বর (পেমেন্ট)' : 'পার্সোনাল নম্বর (সেন্ড মানি)')}</div><b>${esc(p.number)}</b></div>
+        <button class="copy" onclick="copyNum('${esc(p.number)}')">কপি</button></div>
+      <ol><li>${m} অ্যাপ বা ডায়াল করে উপরের নম্বরে টাকা পাঠান।</li><li>মেসেজে আসা <b>TrxID</b> টা রাখুন।</li><li>নিচের ফর্মে পরিমাণ, আপনার নম্বর ও TrxID দিন।</li></ol></div>
+    <div class="field"><label for="d_amt">কত টাকা পাঠিয়েছেন</label><input id="d_amt" class="inp" type="tel" inputmode="numeric" placeholder="৳ ${s.minDeposit} – ${nf.format(s.maxDeposit)}" oninput="this.value=this.value.replace(/\\D/g,'').slice(0,6)"></div>
+    <div class="field"><label for="d_from">যে নম্বর থেকে পাঠিয়েছেন</label><input id="d_from" class="inp" type="tel" inputmode="numeric" placeholder="01XXXXXXXXX" value="${esc(S.user.phone)}" oninput="digits(this)"></div>
+    <div class="field"><label for="d_trx">TrxID</label><input id="d_trx" class="inp" autocapitalize="characters" autocomplete="off" maxlength="20" placeholder="যেমন 8N7A6D5EEQ" oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9]/g,'')">
+      <div class="hint">সঠিক TrxID দিলে সাধারণত অল্প সময়েই ব্যালেন্স যোগ হয়ে যায়।</div></div>
+    <button class="btn" onclick="sendDeposit(this)">জমা দিন</button>
+    <div class="sec" style="margin-top:24px"><h2>আপনার রিকোয়েস্ট</h2></div>
+    ${S.deposits.length ? `<div class="list">${S.deposits.slice(0, 10).map(depRow).join('')}</div>` : `<div class="list"><div class="empty">কোনো রিকোয়েস্ট নেই</div></div>`}`, 'ব্যালেন্স যোগ');
+}
+function depRow(d) {
+  return `<div class="item"><span class="av" style="background:var(--brand)">${esc((PAY[d.method] || '?').slice(0, 1))}</span>
+    <div class="mid"><div class="t">${money(d.amount)} · ${esc(PAY[d.method] || d.method)}</div><div class="s">${esc(d.trxId)} · ${when(d.createdAt)}${d.status === 'rejected' && d.note ? ' · ' + esc(d.note) : ''}</div></div>
+    <div class="end"><span class="pill ${esc(d.status)}">${STATUS_BN[d.status] || ''}</span></div></div>`;
+}
+function copyNum(n) {
+  if (navigator.clipboard) navigator.clipboard.writeText(n).then(() => toast('নম্বর কপি হয়েছে'), () => toast(n));
+  else toast(n);
+}
+function sendDeposit(btn) {
+  busy(btn, async () => {
+    const j = await api('POST', '/deposits', {
+      method: S.payMethod, amount: parseInt($('#d_amt').value, 10) || 0,
+      senderNumber: $('#d_from').value.trim(), trxId: $('#d_trx').value.trim(),
+    });
+    toast('রিকোয়েস্ট জমা হয়েছে। যাচাইয়ের পর ব্যালেন্স যোগ হবে।');
+    $('#d_amt').value = ''; $('#d_trx').value = '';
+    S.deposits.unshift(j.deposit); render(true);
+  });
+}
+
+/* ---------- হিস্ট্রি ---------- */
+async function vHistory() {
+  try {
+    if (S.histTab === 'orders') S.orders = (await api('GET', '/orders?limit=100')).orders;
+    else if (S.histTab === 'deposits') S.deposits = (await api('GET', '/deposits')).deposits;
+    else S.ledger = (await api('GET', '/transactions')).items;
+  } catch (e) { toast(e.message, true); }
+  const T = (id, l) => `<button class="c ${S.histTab === id ? 'on' : ''}" onclick="S.histTab='${id}';render()">${l}</button>`;
+  let body;
+  if (S.histTab === 'orders') body = orderList(S.orders);
+  else if (S.histTab === 'deposits') body = S.deposits.length ? `<div class="list">${S.deposits.map(depRow).join('')}</div>` : `<div class="list"><div class="empty"><b>কোনো রিকোয়েস্ট নেই</b></div></div>`;
+  else {
+    const LT = { deposit: 'ব্যালেন্স যোগ', order: 'অর্ডার', refund: 'রিফান্ড', adjust: 'অ্যাডজাস্টমেন্ট' };
+    body = S.ledger.length ? `<div class="list">${S.ledger.map((x) => `
+      <div class="item"><div class="mid"><div class="t">${LT[x.type] || x.type}</div><div class="s">${esc(x.note)} · ${when(x.createdAt)}</div></div>
+      <div class="end"><div class="amt" style="color:${x.amount < 0 ? 'var(--danger)' : 'var(--ok)'}">${x.amount < 0 ? '−' : '+'}${money(Math.abs(x.amount))}</div><div class="small muted">ব্যালেন্স ${money(x.balanceAfter)}</div></div></div>`).join('')}</div>`
+      : `<div class="list"><div class="empty"><b>কোনো লেনদেন নেই</b></div></div>`;
+  }
+  return shell(`<div class="chips">${T('orders', 'অর্ডার')}${T('deposits', 'টাকা যোগ')}${T('ledger', 'লেনদেন')}</div>${body}`, 'হিস্ট্রি');
+}
+
+/* ---------- নোটিফিকেশন ---------- */
+async function vNotifs() {
+  let items = [], seen = Infinity;
+  try {
+    const j = await api('GET', '/notifications'); items = j.items; seen = j.seenAt;
+    api('POST', '/notifications/read', {}).catch(() => {});
+  } catch (e) { toast(e.message, true); }
+  S.unread = 0;
+  const target = { order: 'history', deposit: 'addmoney' };
+  const body = items.length ? `<div class="list">${items.map((n) => `
+    <button class="item ${n.createdAt > seen ? 'unread' : ''}" ${target[n.type] ? `onclick="go('${target[n.type]}')"` : ''}>
+      <span class="av" style="background:var(--brand)">${ico(n.type === 'deposit' ? 'wallet' : n.type === 'broadcast' ? 'tag' : 'bolt', 20).replace('currentColor', '#fff')}</span>
+      <div class="mid"><div class="t" style="white-space:normal">${esc(n.title)}</div><div class="s" style="white-space:normal">${esc(n.body)}</div><div class="s">${when(n.createdAt)}</div></div></button>`).join('')}</div>`
+    : `<div class="list"><div class="empty"><b>কোনো নোটিফিকেশন নেই</b>অর্ডার ও ব্যালেন্সের আপডেট এখানে আসবে।</div></div>`;
+  return shell(body, 'নোটিফিকেশন');
+}
+
+/* ---------- প্রোফাইল ---------- */
+async function vProfile() {
+  const s = S.settings;
+  const links = [
+    s.supportPhone ? `<a class="item" href="tel:${esc(s.supportPhone)}"><div class="mid"><div class="t">ফোন করুন</div><div class="s">${esc(s.supportPhone)}</div></div></a>` : '',
+    s.supportWhatsapp ? `<a class="item" target="_blank" rel="noopener" href="https://wa.me/88${esc(s.supportWhatsapp.replace(/^\+?88/, ''))}"><div class="mid"><div class="t">হোয়াটসঅ্যাপ</div><div class="s">${esc(s.supportWhatsapp)}</div></div></a>` : '',
+    s.supportTelegram ? `<a class="item" target="_blank" rel="noopener" href="https://t.me/${esc(s.supportTelegram.replace(/^@/, ''))}"><div class="mid"><div class="t">টেলিগ্রাম</div><div class="s">@${esc(s.supportTelegram.replace(/^@/, ''))}</div></div></a>` : '',
+  ].join('');
+  return shell(`
+    <div class="list" style="margin-bottom:16px">
+      <div class="item"><span class="av" style="background:var(--brand)">${esc(S.user.name.slice(0, 1))}</span><div class="mid"><div class="t">${esc(S.user.name)}</div><div class="s">${esc(S.user.phone)}</div></div><div class="end"><div class="amt">${money(S.user.balance)}</div></div></div>
+    </div>
+    ${links ? `<div class="sec"><h2>সাপোর্ট</h2></div><div class="list" style="margin-bottom:16px">${links}</div>` : ''}
+    <div class="list" style="margin-bottom:16px"><button class="item" onclick="pwSheet()"><div class="mid"><div class="t">পাসওয়ার্ড বদলান</div></div></button></div>
+    <button class="btn danger" onclick="logout()">লগআউট</button>`, 'প্রোফাইল');
+}
+function pwSheet() {
+  openSheet(`<h3>পাসওয়ার্ড বদলান</h3>
+    <div class="field"><label for="p_old">পুরনো পাসওয়ার্ড</label><input id="p_old" class="inp" type="password" autocomplete="current-password"></div>
+    <div class="field"><label for="p_new">নতুন পাসওয়ার্ড</label><input id="p_new" class="inp" type="password" autocomplete="new-password" placeholder="কমপক্ষে ৬ অক্ষর"></div>
+    <button class="btn" onclick="savePw(this)">সেভ করুন</button><button class="btn ghost" onclick="closeSheet()">বাতিল</button>`);
+}
+function savePw(btn) {
+  busy(btn, async () => {
+    await api('POST', '/me/password', { oldPassword: $('#p_old').value, newPassword: $('#p_new').value });
+    closeSheet(); toast('পাসওয়ার্ড বদলানো হয়েছে');
+  });
+}
+function showHelp() {
+  const s = S.settings;
+  const rows = [
+    s.supportPhone ? `<a class="btn ghost" style="display:block;text-align:center;text-decoration:none" href="tel:${esc(s.supportPhone)}">ফোন: ${esc(s.supportPhone)}</a>` : '',
+    s.supportWhatsapp ? `<a class="btn ghost" style="display:block;text-align:center;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/88${esc(s.supportWhatsapp.replace(/^\+?88/, ''))}">হোয়াটসঅ্যাপ</a>` : '',
+    s.supportTelegram ? `<a class="btn ghost" style="display:block;text-align:center;text-decoration:none" target="_blank" rel="noopener" href="https://t.me/${esc(s.supportTelegram.replace(/^@/, ''))}">টেলিগ্রাম</a>` : '',
+  ].filter(Boolean).join('');
+  openSheet(`<h3>সাহায্য</h3>
+    <p class="small">• ব্যালেন্স যোগ: বিকাশ/নগদে টাকা পাঠিয়ে TrxID দিন।<br>• রিচার্জ ব্যর্থ হলে টাকা নিজে থেকেই ব্যালেন্সে ফেরত আসে।<br>• ভুল নম্বরে পাঠানো রিচার্জ ফেরত পাওয়া যায় না।</p>
+    ${rows || '<p class="muted small">সাপোর্টের যোগাযোগের তথ্য এখনো দেওয়া হয়নি।</p>'}
+    <button class="btn ghost" onclick="closeSheet()" style="margin-top:10px">বন্ধ করুন</button>`);
+}
+
+/* ---------- PWA ---------- */
+if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+boot();
+</script>
+</body>
+</html>

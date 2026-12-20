@@ -1,0 +1,19 @@
+# ---- অবশ্যই বদলান ----
+ADMIN_USER=admin
+ADMIN_PASS=এখানে-শক্ত-পাসওয়ার্ড-দিন
+JWT_SECRET=এখানে-লম্বা-র‍্যান্ডম-লেখা-দিন-৩২-অক্ষরের-বেশি
+
+# ---- Firebase (Firestore) ----
+# Firebase Console → Project settings → Service accounts → Generate new private key
+# ডাউনলোড হওয়া JSON ফাইলের পুরো লেখা এক লাইনে এখানে বসান
+FIREBASE_SERVICE_ACCOUNT=
+# অথবা JSON-কে base64 করে এখানে দিন (Render-এ এটা বেশি নিরাপদ)
+# FIREBASE_SERVICE_ACCOUNT_B64=
+
+# ---- লোকাল টেস্ট ----
+# Firebase ছাড়া চালালে লোকাল ফাইলে ডাটা থাকে (শুধু টেস্টের জন্য, লাইভে ব্যবহার করবেন না)
+# PORT=3000
+
+# ---- অ্যাডমিনের টেলিগ্রাম অ্যালার্ট (ঐচ্ছিক) ----
+# TELEGRAM_BOT_TOKEN=
+# TELEGRAM_CHAT_ID=
