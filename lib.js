@@ -63,6 +63,17 @@ const DEFAULT_SETTINGS = {
   orderingEnabled: true,
   registrationOpen: true,
   maintenance: false,
+  // অটো রিচার্জ (নিজের ফোন): USSD টেমপ্লেট। প্লেসহোল্ডার: {number} {number10} {number88} {amount} {pin}
+  agent: {
+    enabled: false,
+    pollSec: 10,
+    templates: {
+      gp: { prepaid: '', postpaid: '' }, robi: { prepaid: '', postpaid: '' }, bl: { prepaid: '', postpaid: '' },
+      airtel: { prepaid: '', postpaid: '' }, tt: { prepaid: '', postpaid: '' },
+    },
+    successWords: [],
+    failWords: [],
+  },
 };
 const isObj = (x) => x && typeof x === 'object' && !Array.isArray(x);
 function deepMerge(base, over) {
@@ -153,6 +164,18 @@ function notifDoc(uid, title, body, type, ref) {
   return [id, { uid, title, body, type, ref: ref || null, createdAt: now() }];
 }
 
+/* ---------------- USSD টেমপ্লেট যাচাই ---------------- */
+const USSD_TOKENS = ['{number}', '{number10}', '{number88}', '{amount}', '{pin}'];
+function cleanUssd(v) {
+  const s = typeof v === 'string' ? v.trim() : '';
+  if (!s) return '';
+  if (s.length > 60 || !/^[0-9*#{}A-Za-z]+$/.test(s)) throw new HttpError(400, 'USSD কোডে শুধু সংখ্যা, * # আর {number} {amount} {pin} ব্যবহার করা যায়');
+  const rest = s.replace(/\{(number|number10|number88|amount|pin)\}/g, '');
+  if (/[{}]/.test(rest)) throw new HttpError(400, 'অচেনা প্লেসহোল্ডার। ব্যবহার করুন: ' + USSD_TOKENS.join(' '));
+  if (!/[*#]/.test(s)) throw new HttpError(400, 'USSD কোডে * বা # থাকতে হবে');
+  return s;
+}
+
 /* ---------------- ইনপুট ভ্যালিডেশন ---------------- */
 const str = (v, max = 200) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 function int(v) {
@@ -164,5 +187,5 @@ module.exports = {
   OPERATORS, isPhone, detectOperator, HttpError, wrap, genId, shortNo, now, startOfTodayBD,
   DEFAULT_SETTINGS, getSettings, clearSettingsCache,
   IS_PROD, signUser, signAdmin, requireUser, requireAdmin, safeEqual, publicUser,
-  ledgerDoc, notifDoc, str, int, bdDate, statsId, userView, clearBroadcastCache,
+  ledgerDoc, notifDoc, cleanUssd, str, int, bdDate, statsId, userView, clearBroadcastCache,
 };

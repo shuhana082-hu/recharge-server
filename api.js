@@ -13,8 +13,8 @@ const DUMMY_HASH = bcrypt.hashSync('dummy-password-for-timing', 10);
 
 /* ---------- সেটিংস (সবার জন্য) ---------- */
 router.get('/settings', wrap(async (_req, res) => {
-  const s = await L.getSettings();
-  res.json({ ok: true, settings: s, operators: L.OPERATORS });
+  const { agent: _hidden, ...pub } = await L.getSettings(); // অটো রিচার্জের কোড সবাইকে দেখানো হয় না
+  res.json({ ok: true, settings: pub, operators: L.OPERATORS });
 }));
 
 /* ---------- রেজিস্ট্রেশন / লগইন ---------- */

@@ -5,6 +5,7 @@ const db = require('./db');
 const L = require('./lib');
 const orders = require('./orders');
 const push = require('./push');
+const agent = require('./agent');
 
 const router = express.Router();
 const { HttpError, wrap } = L;
@@ -33,15 +34,16 @@ const stripUser = (u) => { const { passHash, ...rest } = u; return { ...rest, ph
 /* ---------- ড্যাশবোর্ড ---------- */
 router.get('/stats', wrap(async (_req, res) => {
   // কম ডাটাবেস-রিড লাগে এমনভাবে: ৪টা কাউন্ট + আজকের হিসাবের ১টা ডক
-  const [users, pendingOrders, processingOrders, pendingDeposits, day] = await Promise.all([
+  const [users, pendingOrders, processingOrders, pendingDeposits, day, agentOnline, cfg] = await Promise.all([
     db.count('users'), db.count('orders', ['status', 'pending']),
     db.count('orders', ['status', 'processing']), db.count('deposits', ['status', 'pending']),
-    db.get('stats', L.statsId()),
+    db.get('stats', L.statsId()), agent.isOnline(), L.getSettings(),
   ]);
   res.json({
     ok: true,
     stats: {
       users, pendingOrders, processingOrders, pendingDeposits,
+      agentEnabled: !!cfg.agent.enabled, agentOnline,
       todayOrders: (day && day.orders) || 0, todayCompleted: (day && day.completed) || 0,
       todayCompletedAmount: (day && day.completedAmount) || 0,
     },
@@ -179,6 +181,7 @@ function cleanOffer(b) {
   const sort = Number.isInteger(L.int(b.sort)) ? L.int(b.sort) : 0;
   return {
     operator, title, price, category, sort,
+    ussd: L.cleanUssd(b.ussd),
     validity: L.str(b.validity, 40), description: L.str(b.description, 300),
     active: b.active !== false,
   };
@@ -241,6 +244,26 @@ router.put('/settings', wrap(async (req, res) => {
   }
   if (next.minDeposit > next.maxDeposit || next.rechargeMin > next.rechargeMax) {
     throw new HttpError(400, 'সর্বনিম্ন পরিমাণ সর্বোচ্চের চেয়ে বেশি হতে পারে না');
+  }
+  if (b.agent && typeof b.agent === 'object') {
+    const a = b.agent, ag = { ...cur.agent, templates: { ...cur.agent.templates } };
+    if (typeof a.enabled === 'boolean') ag.enabled = a.enabled;
+    if (a.pollSec !== undefined) {
+      const n = L.int(a.pollSec);
+      if (!(n >= 5 && n <= 60)) throw new HttpError(400, 'চেক করার সময় ৫ থেকে ৬০ সেকেন্ডের মধ্যে দিন');
+      ag.pollSec = n;
+    }
+    if (a.templates && typeof a.templates === 'object') {
+      for (const op of Object.keys(L.OPERATORS)) {
+        const t = a.templates[op];
+        if (!t) continue;
+        ag.templates[op] = { prepaid: L.cleanUssd(t.prepaid), postpaid: L.cleanUssd(t.postpaid) };
+      }
+    }
+    const words = (v) => (Array.isArray(v) ? v : []).map((w) => L.str(w, 40).toLowerCase()).filter(Boolean).slice(0, 15);
+    if (a.successWords !== undefined) ag.successWords = words(a.successWords);
+    if (a.failWords !== undefined) ag.failWords = words(a.failWords);
+    next.agent = ag;
   }
   for (const k of ['orderingEnabled', 'registrationOpen', 'maintenance']) {
     if (typeof b[k] === 'boolean') next[k] = b[k];

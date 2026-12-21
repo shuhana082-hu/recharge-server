@@ -160,6 +160,7 @@ async function loadStats() {
   $('#stats').innerHTML = [
     ['অপেক্ষমান অর্ডার', stats.pendingOrders], ['প্রসেসিং', stats.processingOrders], ['অপেক্ষমান ডিপোজিট', stats.pendingDeposits],
     ['আজকের সফল রিচার্জ', money(stats.todayCompletedAmount)], ['আজকের অর্ডার', stats.todayOrders], ['মোট ইউজার', stats.users],
+    ['অটো-এজেন্ট', !stats.agentEnabled ? 'বন্ধ' : (stats.agentOnline ? '🟢 অনলাইন' : '🔴 অফলাইন')],
   ].map(([l, v]) => `<div class="stat"><small>${l}</small><b>${typeof v === 'number' ? nf.format(v) : v}</b></div>`).join('');
   const dot = (id, n) => { const d = $('#d_' + id); if (d) { d.hidden = !n; d.textContent = n; } };
   dot('orders', stats.pendingOrders); dot('deposits', stats.pendingDeposits);
@@ -187,7 +188,7 @@ function vOrders() {
     <td>${esc(o.title)}<div class="small">#${esc(o.no)} · ${when(o.createdAt)}</div></td>
     <td class="mono">${money(o.amount)} <button class="copy" onclick="copy('${o.amount}')">কপি</button></td>
     <td>${esc(o.userName)}<div class="small">${esc(o.uid)}</div></td>
-    <td><span class="pill ${esc(o.status)}">${STN[o.status] || o.status}</span>${o.note ? `<div class="small">${esc(o.note)}</div>` : ''}</td>
+    <td><span class="pill ${esc(o.status)}">${STN[o.status] || o.status}</span>${o.needsReview ? ' <b title="অটো-এজেন্টের উত্তর পরিষ্কার না, যাচাই করুন">⚠️</b>' : ''}${o.note ? `<div class="small">${esc(o.note)}</div>` : ''}${o.agentResponse ? `<div class="small">📱 ${esc(o.agentResponse)}</div>` : ''}</td>
     <td><div class="acts">${(o.status === 'pending' || o.status === 'processing') ? `
       ${o.status === 'pending' ? `<button class="btn sm blue" onclick="ordProc('${o.id}',this)">নিচ্ছি</button>` : ''}
       <button class="btn sm ok" onclick="ordDone('${o.id}',this)">সফল</button>
@@ -277,13 +278,14 @@ function offerModal(id) {
     <div class="f"><label>দাম (টাকা)</label><input id="op" class="inp" type="number" value="${o.price || ''}"></div>
     <div class="f"><label>মেয়াদ</label><input id="ov" class="inp" value="${esc(o.validity || '')}" placeholder="৭ দিন"></div>
     <div class="f" style="grid-column:1/-1"><label>বিবরণ (ঐচ্ছিক)</label><input id="od" class="inp" value="${esc(o.description || '')}"></div>
+    <div class="f" style="grid-column:1/-1"><label>অটোর জন্য USSD কোড (ঐচ্ছিক। {number} {pin} ব্যবহার করা যায়। ফাঁকা থাকলে অর্ডার ম্যানুয়াল থাকবে)</label><input id="ou" class="inp" value="${esc(o.ussd || '')}" placeholder="*XXX*{number}*{pin}#"></div>
     <div class="f"><label>সাজানোর ক্রম (ছোট আগে)</label><input id="os" class="inp" type="number" value="${o.sort || 0}"></div>
     <div class="f chk"><label><input id="oa" type="checkbox" ${o.active !== false ? 'checked' : ''}> অ্যাপে দেখাও</label></div></div>
     <p style="margin-top:14px"><button class="btn" onclick="offerSave('${id || ''}',this)">সেভ</button><button class="btn gray" onclick="closeModal()">বাতিল</button></p>`);
 }
 function offerSave(id, b) {
   act(b, async () => {
-    const body = { operator: $('#oo').value, category: $('#oc').value, title: $('#ot').value, price: Number($('#op').value), validity: $('#ov').value, description: $('#od').value, sort: Number($('#os').value) || 0, active: $('#oa').checked };
+    const body = { operator: $('#oo').value, category: $('#oc').value, title: $('#ot').value, price: Number($('#op').value), validity: $('#ov').value, description: $('#od').value, ussd: $('#ou').value.trim(), sort: Number($('#os').value) || 0, active: $('#oa').checked };
     await api(id ? 'PUT' : 'POST', '/offers' + (id ? '/' + id : ''), body);
     closeModal(); toast('সেভ হয়েছে'); load();
   });
@@ -320,6 +322,18 @@ function vSettings() {
     <div class="card"><h3>পেমেন্ট নম্বর (ইউজার এই নম্বরে টাকা পাঠাবে)</h3><div class="grid">${pay}</div></div>
     <div class="card"><h3>সীমা</h3><div class="grid">${n('s_dmin', 'সর্বনিম্ন ডিপোজিট', s.minDeposit)}${n('s_dmax', 'সর্বোচ্চ ডিপোজিট', s.maxDeposit)}${n('s_rmin', 'সর্বনিম্ন রিচার্জ', s.rechargeMin)}${n('s_rmax', 'সর্বোচ্চ রিচার্জ', s.rechargeMax)}</div></div>
     <div class="card"><h3>সাপোর্ট</h3><div class="grid">${t('s_sp', 'ফোন নম্বর', s.supportPhone)}${t('s_sw', 'হোয়াটসঅ্যাপ নম্বর', s.supportWhatsapp)}${t('s_st', 'টেলিগ্রাম ইউজারনেম', s.supportTelegram, '@username')}</div></div>
+    <div class="card"><h3>অটো রিচার্জ (আপনার নিজের ফোন, রিটেইলার সিম)</h3>
+      <p class="small">এজেন্ট অ্যাপ বসানো ফোন অর্ডার নিয়ে নিজে USSD চালিয়ে রিচার্জ করে। কোড ফাঁকা রাখলে ওই ধরনের অর্ডার ম্যানুয়াল থাকবে।<br>
+      প্লেসহোল্ডার: <b>{number}</b> = 01XXXXXXXXX, <b>{number10}</b> = 1XXXXXXXXX, <b>{number88}</b> = 8801XXXXXXXXX, <b>{amount}</b> = টাকা, <b>{pin}</b> = রিটেইলার পিন (ফোনে বসে, সার্ভারে আসে না)</p>
+      ${c('a_en', 'অটো রিচার্জ চালু', s.agent.enabled)}
+      <div class="grid" style="margin:8px 0">${n('a_poll', 'নতুন অর্ডার দেখার ব্যবধান (সেকেন্ড, ৫-৬০)', s.agent.pollSec)}</div>
+      <div class="grid">${Object.entries(OPN).map(([k, nm]) => `<div class="f"><label>${nm} — প্রিপেইড কোড</label><input id="a_${k}_pre" class="inp" value="${esc((s.agent.templates[k] || {}).prepaid || '')}" placeholder="*XXX*{number}*{amount}*{pin}#">
+        <label style="margin-top:6px">${nm} — পোস্টপেইড কোড</label><input id="a_${k}_post" class="inp" value="${esc((s.agent.templates[k] || {}).postpaid || '')}"></div>`).join('')}</div>
+      <div class="grid" style="margin-top:10px">
+        <div class="f"><label>সফল বোঝানোর শব্দ (কমা দিয়ে, ইংরেজি ছোট হাতের)</label><input id="a_ok" class="inp" value="${esc((s.agent.successWords || []).join(', '))}" placeholder="successful, completed"></div>
+        <div class="f"><label>ব্যর্থ বোঝানোর শব্দ (কমা দিয়ে)</label><input id="a_bad" class="inp" value="${esc((s.agent.failWords || []).join(', '))}" placeholder="failed, insufficient, invalid"></div></div>
+      <p class="small">ফোনের উত্তরে কোনো ব্যর্থ-শব্দ থাকলে "ব্যর্থ" (টাকা ফেরত), সফল-শব্দ থাকলে "সফল"। কোনোটাই না মিললে অর্ডার "যাচাই দরকার ⚠️" হয়ে থাকে, আপনি নিজে ঠিক করেন। শব্দ ফাঁকা রাখলে সবই যাচাইয়ে যাবে (সবচেয়ে নিরাপদ শুরু)।</p>
+    </div>
     <div class="card"><h3>নিয়ন্ত্রণ</h3>${c('s_ord', 'অর্ডার নেওয়া চালু', s.orderingEnabled)}${c('s_reg', 'নতুন রেজিস্ট্রেশন চালু', s.registrationOpen)}${c('s_mt', 'মেইনটেনেন্স মোড (সব অর্ডার বন্ধ)', s.maintenance)}</div>
     <button class="btn" onclick="saveSettings(this)">সব সেভ করুন</button>`;
 }
@@ -332,6 +346,12 @@ function saveSettings(b) {
       minDeposit: Number($('#s_dmin').value), maxDeposit: Number($('#s_dmax').value),
       rechargeMin: Number($('#s_rmin').value), rechargeMax: Number($('#s_rmax').value),
       supportPhone: $('#s_sp').value, supportWhatsapp: $('#s_sw').value, supportTelegram: $('#s_st').value,
+      agent: {
+        enabled: $('#a_en').checked, pollSec: Number($('#a_poll').value),
+        templates: Object.fromEntries(Object.keys(OPN).map((k) => [k, { prepaid: $('#a_' + k + '_pre').value.trim(), postpaid: $('#a_' + k + '_post').value.trim() }])),
+        successWords: $('#a_ok').value.split(',').map((x) => x.trim()).filter(Boolean),
+        failWords: $('#a_bad').value.split(',').map((x) => x.trim()).filter(Boolean),
+      },
       orderingEnabled: $('#s_ord').checked, registrationOpen: $('#s_reg').checked, maintenance: $('#s_mt').checked,
     });
     toast('সেটিংস সেভ হয়েছে');

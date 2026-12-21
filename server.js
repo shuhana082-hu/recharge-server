@@ -10,6 +10,7 @@ const db = require('./db');
 const L = require('./lib');
 const api = require('./api');
 const admin = require('./admin');
+const agent = require('./agent');
 
 const app = express();
 app.set('trust proxy', 1); // Render প্রক্সির পেছনে চলে
@@ -61,6 +62,7 @@ app.get('/healthz', async (req, res) => {
 });
 
 app.use('/api/admin', admin);
+app.use('/api/agent', agent);
 app.use('/api', api);
 app.use('/api', (_req, res) => res.status(404).json({ ok: false, error: 'পাওয়া যায়নি' }));
 
