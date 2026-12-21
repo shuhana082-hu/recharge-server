@@ -73,6 +73,10 @@ app.use((err, _req, res, _next) => {
   if (err instanceof L.HttpError) return res.status(err.status).json({ ok: false, error: err.message });
   if (err.type === 'entity.parse.failed') return res.status(400).json({ ok: false, error: 'ভুল ডাটা পাঠানো হয়েছে' });
   console.error(err);
+  // Firestore চালু/অনুমতি নেই — সবচেয়ে সাধারণ সেটআপ ভুল
+  if (err.code === 5 || err.code === 7 || /NOT_FOUND|PERMISSION_DENIED|has not been used/i.test(String(err.message))) {
+    return res.status(503).json({ ok: false, error: 'ডাটাবেস চালু করা নেই। Firebase Console → Build → Firestore Database → Create database চাপুন।' });
+  }
   res.status(500).json({ ok: false, error: 'সার্ভারে সমস্যা হয়েছে, আবার চেষ্টা করুন' });
 });
 
