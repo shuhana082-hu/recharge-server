@@ -49,7 +49,16 @@ const apiLimiter = rateLimit({
 app.use('/api', apiLimiter);
 app.use(['/api/login', '/api/register', '/api/admin/login'], authLimiter);
 
-app.get('/healthz', (_req, res) => res.json({ ok: true, db: db.kind }));
+// /healthz = সার্ভার চালু কি না;  /healthz?deep=1 = ডাটাবেসের সাথে সংযোগও পরীক্ষা করে
+app.get('/healthz', async (req, res) => {
+  const out = { ok: true, db: db.kind };
+  if (req.query.deep) {
+    try { await db.get('settings', 'main'); out.database = 'ok'; } catch (e) {
+      out.ok = false; out.database = `${e.code || ''} ${String(e.message).slice(0, 250)}`.trim();
+    }
+  }
+  res.json(out);
+});
 
 app.use('/api/admin', admin);
 app.use('/api', api);
@@ -69,15 +78,17 @@ app.get(Object.keys(PUBLIC), (req, res) => {
 
 // এরর হ্যান্ডলার
 // eslint-disable-next-line no-unused-vars
-app.use((err, _req, res, _next) => {
+app.use((err, req, res, _next) => {
   if (err instanceof L.HttpError) return res.status(err.status).json({ ok: false, error: err.message });
   if (err.type === 'entity.parse.failed') return res.status(400).json({ ok: false, error: 'ভুল ডাটা পাঠানো হয়েছে' });
-  console.error(err);
+  console.error(`[${req.method} ${req.originalUrl}]`, err);
+  // অ্যাডমিন রিকোয়েস্টে আসল কারণটাও দেখানো হয় (অ্যাডমিন ছাড়া কেউ এটা দেখে না)
+  const detail = req.originalUrl.startsWith('/api/admin') ? `${err.code || ''} ${String(err.message).slice(0, 220)}`.trim() : undefined;
   // Firestore চালু/অনুমতি নেই — সবচেয়ে সাধারণ সেটআপ ভুল
   if (err.code === 5 || err.code === 7 || /NOT_FOUND|PERMISSION_DENIED|has not been used/i.test(String(err.message))) {
-    return res.status(503).json({ ok: false, error: 'ডাটাবেস চালু করা নেই। Firebase Console → Build → Firestore Database → Create database চাপুন।' });
+    return res.status(503).json({ ok: false, detail, error: 'ডাটাবেস চালু করা নেই। Firebase Console → Build → Firestore Database → Create database চাপুন।' });
   }
-  res.status(500).json({ ok: false, error: 'সার্ভারে সমস্যা হয়েছে, আবার চেষ্টা করুন' });
+  res.status(500).json({ ok: false, detail, error: 'সার্ভারে সমস্যা হয়েছে, আবার চেষ্টা করুন' });
 });
 
 const PORT = process.env.PORT || 3000;

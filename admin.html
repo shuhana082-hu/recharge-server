@@ -61,7 +61,7 @@ td .acts{display:flex;gap:6px;flex-wrap:wrap}
 .f.chk input{width:auto}
 #login{max-width:360px;margin:12vh auto;padding:0 16px}
 #toast{position:fixed;right:14px;bottom:14px;z-index:50}
-.tt{background:var(--ink);color:#fff;padding:10px 14px;border-radius:10px;margin-top:8px}
+.tt{background:var(--ink);color:#fff;padding:10px 14px;border-radius:10px;margin-top:8px;max-width:min(92vw,520px);word-break:break-word}
 .tt.err{background:var(--danger)}
 .back{position:fixed;inset:0;background:#0006;display:grid;place-items:center;z-index:40;padding:14px}
 .modal{background:#fff;border-radius:16px;padding:18px;width:100%;max-width:460px;max-height:90vh;overflow:auto}
@@ -96,10 +96,10 @@ async function api(method, url, body) {
   } catch (e) { throw new Error('সার্ভারের সাথে সংযোগ হয়নি'); }
   let j = {}; try { j = await r.json(); } catch (e) {}
   if (r.status === 401 && token) { logout(); throw new Error(j.error || 'আবার লগইন করুন'); }
-  if (!r.ok || j.ok === false) throw new Error(j.error || 'সমস্যা হয়েছে');
+  if (!r.ok || j.ok === false) throw new Error((j.error || 'সমস্যা হয়েছে') + (j.detail ? ' [' + j.detail + ']' : ''));
   return j;
 }
-function toast(m, err) { const d = document.createElement('div'); d.className = 'tt' + (err ? ' err' : ''); d.textContent = m; $('#toast').appendChild(d); setTimeout(() => d.remove(), 3500); }
+function toast(m, err) { const d = document.createElement('div'); d.className = 'tt' + (err ? ' err' : ''); d.textContent = m; $('#toast').appendChild(d); setTimeout(() => d.remove(), err ? 9000 : 3500); }
 function modal(html) { $('#modal').innerHTML = `<div class="back" onclick="if(event.target===this)closeModal()"><div class="modal">${html}</div></div>`; }
 function closeModal() { $('#modal').innerHTML = ''; }
 async function act(btn, fn) { btn.disabled = true; try { await fn(); } catch (e) { toast(e.message, true); } finally { btn.disabled = false; } }
