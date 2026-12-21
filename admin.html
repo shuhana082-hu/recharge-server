@@ -137,7 +137,7 @@ function start() {
       <button class="out" onclick="logout()">লগআউট</button></div></header>
     <div class="wrap"><div class="stats" id="stats"></div><div id="main"></div></div>`;
   setTab(tab);
-  clearInterval(timer); timer = setInterval(poll, 10000);
+  clearInterval(timer); timer = setInterval(poll, 12000);
 }
 function setTab(t) {
   tab = t;
@@ -146,7 +146,11 @@ function setTab(t) {
 }
 async function poll() {
   if (document.hidden) return;
-  try { await loadStats(); if (tab === 'orders' || tab === 'deposits') await load(true); } catch (e) {}
+  // সব ট্যাব বারবার রিফ্রেশ করলে ডাটাবেসের ফ্রি সীমা শেষ হয়ে যায়; তাই শুধু অপেক্ষমান তালিকা অটো আপডেট হয়
+  try {
+    if ((tab === 'orders' && (ordStatus === 'pending' || ordStatus === 'processing')) || (tab === 'deposits' && depStatus === 'pending')) await load(true);
+    else await loadStats();
+  } catch (e) {}
 }
 async function loadStats() {
   stats = (await api('GET', '/stats')).stats;

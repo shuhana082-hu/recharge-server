@@ -99,6 +99,12 @@ const ok = (name) => { passed++; console.log('  ✓', name); };
     r = await call('GET', '/api/me', null, U);
     assert.strictEqual(r.user.balance, 150); ok('রিফান্ডের পর ব্যালেন্স ১৫০');
 
+    // --- নতুন আগে সাজানো (ইনডেক্স ছাড়াই) ---
+    r = await call('GET', '/api/orders', null, U);
+    assert.ok(r.orders.length === 2 && r.orders[0].createdAt >= r.orders[1].createdAt && r.orders[0].id < r.orders[1].id); ok('অর্ডার তালিকায় নতুনটা আগে');
+    r = await call('GET', '/api/deposits', null, U);
+    assert.strictEqual(r.deposits.length, 1); assert.strictEqual(r.deposits[0].trxId, 'ABC123XYZ'); ok('ডিপোজিট তালিকা ও TrxID ঠিক');
+
     // --- লেজার ---
     r = await call('GET', '/api/transactions', null, U);
     const sum = r.items.reduce((a, x) => a + x.amount, 0);
@@ -145,7 +151,11 @@ const ok = (name) => { passed++; console.log('  ✓', name); };
     assert.strictEqual(r.status, 403); ok('সাধারণ ইউজার অ্যাডমিন API খুলতে পারে না');
 
     r = await call('GET', '/api/admin/stats', null, A);
-    assert.ok(r.stats.users === 2); ok('ড্যাশবোর্ড স্ট্যাটস');
+    assert.strictEqual(r.stats.users, 2);
+    assert.strictEqual(r.stats.todayOrders, 4); assert.strictEqual(r.stats.todayCompleted, 1); assert.strictEqual(r.stats.todayCompletedAmount, 50);
+    ok('ড্যাশবোর্ড স্ট্যাটস (আজকের ৪ অর্ডার, ১টি সফল ৳৫০)');
+    r = await call('GET', '/api/me', null, U);
+    assert.ok(r.user.notifAt > 0 && r.user.seenAt > 0); ok('/me তে নোটিফিকেশনের সময় আসে');
 
     console.log(`\n✅ সব ${passed}টি টেস্ট পাস`);
     server.close(); process.exit(0);

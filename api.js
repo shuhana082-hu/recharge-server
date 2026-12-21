@@ -36,7 +36,7 @@ router.post('/register', wrap(async (req, res) => {
     if (e.exists) throw new HttpError(409, 'এই নম্বর দিয়ে আগেই অ্যাকাউন্ট খোলা আছে। লগইন করুন।');
     throw e;
   }
-  res.json({ ok: true, token: L.signUser(phone), user: L.publicUser({ id: phone, ...user }) });
+  res.json({ ok: true, token: L.signUser(phone), user: await L.userView({ id: phone, ...user }) });
 }));
 
 router.post('/login', wrap(async (req, res) => {
@@ -46,11 +46,11 @@ router.post('/login', wrap(async (req, res) => {
   const okPass = await bcrypt.compare(password, u ? u.passHash : DUMMY_HASH);
   if (!u || !okPass) throw new HttpError(401, 'মোবাইল নম্বর বা পাসওয়ার্ড ভুল');
   if (u.status === 'blocked') throw new HttpError(403, 'আপনার অ্যাকাউন্ট বন্ধ করা হয়েছে। সাপোর্টে যোগাযোগ করুন।');
-  res.json({ ok: true, token: L.signUser(phone), user: L.publicUser(u) });
+  res.json({ ok: true, token: L.signUser(phone), user: await L.userView(u) });
 }));
 
 /* ---------- প্রোফাইল ---------- */
-router.get('/me', L.requireUser, (req, res) => res.json({ ok: true, user: L.publicUser(req.user) }));
+router.get('/me', L.requireUser, wrap(async (req, res) => res.json({ ok: true, user: await L.userView(req.user) })));
 
 router.post('/me/password', L.requireUser, wrap(async (req, res) => {
   const oldPassword = typeof req.body.oldPassword === 'string' ? req.body.oldPassword : '';
@@ -116,11 +116,15 @@ router.post('/orders', L.requireUser, wrap(async (req, res) => {
 
   const newBalance = await db.tx(async (t) => {
     const u = await t.get('users', req.user.id);
+    const sid = L.statsId();
+    const st = await t.get('stats', sid);
     if (!u || u.status === 'blocked') throw new HttpError(403, 'অ্যাকাউন্ট বন্ধ আছে');
     if (u.balance < amount) throw new HttpError(402, `ব্যালেন্স যথেষ্ট নয়। দরকার ৳${amount}, আছে ৳${u.balance}`);
     const nb = u.balance - amount;
     t.update('users', u.id, { balance: nb });
     t.set('orders', id, order);
+    const { id: _i, ...sbase } = st || {};
+    t.set('stats', sid, { ...sbase, orders: (sbase.orders || 0) + 1 });
     const [lid, ldoc] = L.ledgerDoc(u.id, 'order', -amount, nb, id, title);
     t.set('ledger', lid, ldoc);
     return nb;
@@ -135,7 +139,7 @@ router.post('/orders', L.requireUser, wrap(async (req, res) => {
 }));
 
 router.get('/orders', L.requireUser, wrap(async (req, res) => {
-  const limit = Math.min(Math.max(L.int(req.query.limit) || 50, 1), 200);
+  const limit = Math.min(Math.max(L.int(req.query.limit) || 30, 1), 100);
   const orders = await db.list('orders', { where: ['uid', req.user.id], limit });
   res.json({ ok: true, orders });
 }));
@@ -160,16 +164,23 @@ router.post('/deposits', L.requireUser, wrap(async (req, res) => {
     throw new HttpError(429, 'আপনার ৫টি রিকোয়েস্ট এখনো অপেক্ষমান। অ্যাপ্রুভ হওয়া পর্যন্ত অপেক্ষা করুন।');
   }
 
+  const depId = L.genId();
   const dep = {
     uid: req.user.id, userName: req.user.name, method, amount, senderNumber: sender, trxId,
     status: 'pending', note: '', createdAt: L.now(), updatedAt: L.now(),
   };
-  try { await db.create('deposits', trxId, dep); } catch (e) {
+  try {
+    // TrxID একবারই ব্যবহার করা যাবে: 'depositTrx' এ একই TrxID দুবার বানানো যায় না
+    await db.tx(async (t) => {
+      t.create('depositTrx', trxId, { depId, uid: req.user.id, createdAt: L.now() });
+      t.set('deposits', depId, dep);
+    });
+  } catch (e) {
     if (e.exists) throw new HttpError(409, 'এই TrxID আগেই জমা দেওয়া হয়েছে');
     throw e;
   }
   push.safe(push.notifyAdmin(`💰 নতুন ডিপোজিট রিকোয়েস্ট\n৳${amount} (${method})\nTrxID: ${trxId}\nপ্রেরক: ${sender} — ${req.user.name}`));
-  res.json({ ok: true, deposit: { id: trxId, ...dep } });
+  res.json({ ok: true, deposit: { id: depId, ...dep } });
 }));
 
 router.get('/deposits', L.requireUser, wrap(async (req, res) => {

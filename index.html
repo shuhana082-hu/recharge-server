@@ -161,7 +161,7 @@ button.item:active{background:#f6f8f4}
 const S = {
   token: null, user: null, settings: null, ops: {}, view: 'home',
   orders: [], deposits: [], ledger: [], offers: null,
-  offerOp: 'gp', offerCat: 'all', histTab: 'orders', payMethod: null, lastNumber: '', timer: null, unread: 0, unreadInit: false, pushed: null,
+  offerOp: 'gp', offerCat: 'all', histTab: 'orders', payMethod: null, lastNumber: '', timer: null, unread: 0, unreadInit: false, lastNotifAt: 0, pushed: null,
 };
 try { S.token = localStorage.getItem('rz_token'); S.lastNumber = localStorage.getItem('rz_last') || ''; } catch (e) {}
 
@@ -247,7 +247,7 @@ async function boot() {
 }
 function logout(silent) {
   if (window.Android && S.pushed && S.token && !silent) api('DELETE', '/me/push-token', { token: S.pushed }).catch(() => {});
-  S.pushed = null; S.unread = 0; S.unreadInit = false;
+  S.pushed = null; S.unread = 0; S.unreadInit = false; S.lastNotifAt = 0; S.orders = [];
   S.token = null; S.user = null; try { localStorage.removeItem('rz_token'); } catch (e) {}
   clearInterval(S.timer);
   if (!silent) toast('লগআউট হয়েছে');
@@ -264,23 +264,28 @@ function route() {
   registerPush();
   refreshNotifs().then(() => { if (S.view !== 'notifications' && S.unread) render(true); });
   clearInterval(S.timer);
-  S.timer = setInterval(() => { if (!document.hidden && !$('#sheetroot').innerHTML) refreshQuiet(); }, 15000);
+  S.timer = setInterval(() => { if (!document.hidden && !$('#sheetroot').innerHTML) refreshQuiet(); }, 20000);
   render();
 }
 window.addEventListener('hashchange', route);
 async function refreshQuiet() {
   try {
-    const m = await api('GET', '/me'); S.user = m.user;
     await refreshNotifs();
-    if (S.view === 'home' || (S.view === 'history' && S.histTab === 'orders')) { S.orders = (await api('GET', '/orders?limit=50')).orders; }
-    if (S.view === 'home' || S.view === 'history' || S.view === 'profile') render(true);
+    // অপেক্ষমান অর্ডার থাকলেই শুধু অর্ডারের তালিকা আবার আনা হয় (ডাটাবেসের রিড বাঁচাতে)
+    const open = S.orders.some((o) => o.status === 'pending' || o.status === 'processing');
+    const onOrders = S.view === 'home' || (S.view === 'history' && S.histTab === 'orders');
+    if (open && onOrders) S.orders = (await api('GET', '/orders?limit=30')).orders;
+    if (S.view === 'home' || S.view === 'profile' || (S.view === 'history' && S.histTab === 'orders' && open)) render(true);
   } catch (e) {}
 }
+// /me থেকেই জানা যায় নতুন নোটিফিকেশন এসেছে কি না (ডাটাবেসের খরচ কম রাখতে আলাদা তালিকা আনা হয় না)
 async function refreshNotifs() {
   try {
-    const j = await api('GET', '/notifications');
-    if (S.unreadInit && j.unread > S.unread && S.view !== 'notifications' && j.items[0]) toast('🔔 ' + j.items[0].title);
-    S.unread = S.view === 'notifications' ? 0 : j.unread; S.unreadInit = true;
+    const m = await api('GET', '/me'); S.user = m.user;
+    const u = S.user, na = u.notifAt || 0;
+    if (S.unreadInit && na > S.lastNotifAt && S.view !== 'notifications') toast('🔔 নতুন নোটিফিকেশন এসেছে');
+    S.lastNotifAt = na; S.unreadInit = true;
+    S.unread = S.view === 'notifications' ? 0 : (na > (u.seenAt || 0) ? 1 : 0);
   } catch (e) {}
 }
 // অ্যান্ড্রয়েড অ্যাপের ভেতরে চললে ফোনের পুশ টোকেন সার্ভারে জমা দেয়
@@ -297,7 +302,7 @@ function shell(inner, title) {
   return `
     <div class="top"><div class="brand">${esc(S.settings.appName)}</div>
       <div style="display:flex;gap:8px">
-        <button class="iconbtn" onclick="go('notifications')" aria-label="নোটিফিকেশন">${ico('bell', 20)}${S.unread ? `<span class="badge">${S.unread > 9 ? '৯+' : nf.format(S.unread)}</span>` : ''}</button>
+        <button class="iconbtn" onclick="go('notifications')" aria-label="নোটিফিকেশন">${ico('bell', 20)}${S.unread ? `<span class="badge" style="min-width:12px;height:12px;padding:0;top:-2px;right:-2px" aria-label="নতুন নোটিফিকেশন"></span>` : ''}</button>
         <button class="iconbtn" onclick="showHelp()" aria-label="সাহায্য">${ico('help', 20)}</button></div></div>
     <div class="page">${title ? `<h1 class="title">${title}</h1>` : ''}${inner}</div>
     <nav class="nav"><div class="in">
@@ -343,7 +348,7 @@ function doAuth(mode, btn) {
 
 /* ---------- হোম ---------- */
 async function vHome() {
-  if (!S.orders.length) { try { S.orders = (await api('GET', '/orders?limit=50')).orders; } catch (e) {} }
+  if (!S.orders.length) { try { S.orders = (await api('GET', '/orders?limit=20')).orders; } catch (e) {} }
   const s = S.settings;
   const recent = S.orders.slice(0, 4);
   return shell(`
@@ -533,7 +538,7 @@ function sendDeposit(btn) {
 /* ---------- হিস্ট্রি ---------- */
 async function vHistory() {
   try {
-    if (S.histTab === 'orders') S.orders = (await api('GET', '/orders?limit=100')).orders;
+    if (S.histTab === 'orders') S.orders = (await api('GET', '/orders?limit=50')).orders;
     else if (S.histTab === 'deposits') S.deposits = (await api('GET', '/deposits')).deposits;
     else S.ledger = (await api('GET', '/transactions')).items;
   } catch (e) { toast(e.message, true); }
@@ -557,6 +562,7 @@ async function vNotifs() {
   try {
     const j = await api('GET', '/notifications'); items = j.items; seen = j.seenAt;
     api('POST', '/notifications/read', {}).catch(() => {});
+    S.user.seenAt = Math.max(S.user.notifAt || 0, Date.now());
   } catch (e) { toast(e.message, true); }
   S.unread = 0;
   const target = { order: 'history', deposit: 'addmoney' };

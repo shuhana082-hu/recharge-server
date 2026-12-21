@@ -5,6 +5,9 @@
  * - না থাকলে লোকাল মেমরি ডাটাবেস (শুধু টেস্ট/ডেভেলপমেন্টের জন্য, ফাইলে সেভ হয়)।
  *
  * সব টাকা-পয়সার কাজ tx() এর ভেতরে হয়, যাতে ব্যালেন্স কখনো ভুল না হয়।
+ *
+ * ইনডেক্স ছাড়া চলার কৌশল: আইডি এমনভাবে বানানো (lib.genId) যে আইডি অনুযায়ী সাজালে নতুনটা আগে আসে।
+ * তাই list() এ শুধু where(সমান) + limit দিলেই সবচেয়ে নতুনগুলো আসে, আলাদা Firestore ইনডেক্স লাগে না।
  */
 const fs = require('fs');
 const path = require('path');
@@ -53,14 +56,16 @@ function makeMemory() {
       col(c)[id] = clone(d); persist();
     },
     async delete(c, id) { delete col(c)[id]; persist(); },
-    async list(c, { where, orderBy = '__id', dir = 'desc', limit = 100 } = {}) {
+    async list(c, { where, orderBy, dir = 'desc', limit = 100 } = {}) {
       let rows = Object.entries(col(c)).map(([id, d]) => withId(id, d));
       if (where) rows = rows.filter((r) => r[where[0]] === where[1]);
-      const key = (r) => (orderBy === '__id' ? r.id : r[orderBy]);
+      const byId = !orderBy || orderBy === '__id';
+      const key = (r) => (byId ? r.id : r[orderBy]);
+      const sign = byId ? 1 : (dir === 'desc' ? -1 : 1); // আইডি সবসময় ছোট→বড় (= নতুন→পুরনো)
       rows.sort((a, b) => {
         const x = key(a), y = key(b);
         if (x === y) return 0;
-        return (x > y ? 1 : -1) * (dir === 'desc' ? -1 : 1);
+        return (x > y ? 1 : -1) * sign;
       });
       return rows.slice(0, limit);
     },
@@ -127,12 +132,11 @@ function makeFirestore() {
     async update(c, id, p) { await ref(c, id).update(p); },
     async create(c, id, d) { try { await ref(c, id).create(d); } catch (e) { throw norm(e); } },
     async delete(c, id) { await ref(c, id).delete(); },
-    async list(c, { where, orderBy = '__id', dir = 'desc', limit = 100 } = {}) {
+    async list(c, { where, orderBy, dir = 'desc', limit = 100 } = {}) {
       let q = fdb.collection(c);
       if (where) q = q.where(where[0], '==', where[1]);
-      q = orderBy === '__id'
-        ? q.orderBy(admin.firestore.FieldPath.documentId(), dir)
-        : q.orderBy(orderBy, dir);
+      // শুধু where হলে আইডি অনুযায়ী (ছোট→বড় = নতুন→পুরনো) আসে। অন্য ফিল্ডে সাজানো শুধু where ছাড়া ব্যবহার করবেন (ইনডেক্স এড়াতে)
+      if (orderBy && orderBy !== '__id') q = q.orderBy(orderBy, dir);
       const s = await q.limit(limit).get();
       return s.docs.map(wrap);
     },

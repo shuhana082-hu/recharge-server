@@ -27,7 +27,12 @@ const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).cat
 
 /* ---------------- আইডি ও সময় ---------------- */
 // সময় অনুযায়ী সাজানো আইডি (নতুনটা সবার উপরে দেখাতে সুবিধা)
-const genId = () => String(Date.now()).padStart(13, '0') + crypto.randomBytes(3).toString('hex');
+// উল্টো সময়: নতুন আইডি = ছোট সংখ্যা, তাই আইডি অনুযায়ী সাজালে নতুনটা সবার আগে আসে
+const MAX_TS = 9999999999999;
+const genId = () => String(MAX_TS - Date.now()).padStart(13, '0') + crypto.randomBytes(3).toString('hex');
+// বাংলাদেশ সময়ের তারিখ (YYYY-MM-DD)
+const bdDate = (ts = Date.now()) => new Date(ts + 6 * 3600 * 1000).toISOString().slice(0, 10);
+const statsId = (ts = Date.now()) => 'day-' + bdDate(ts);
 const shortNo = (id) => id.slice(-7).toUpperCase();
 const now = () => Date.now();
 // বাংলাদেশ সময় (UTC+6) অনুযায়ী আজকের শুরু
@@ -118,6 +123,24 @@ const publicUser = (u) => ({
   phone: u.id, name: u.name, balance: u.balance, status: u.status, createdAt: u.createdAt,
 });
 
+// সর্বশেষ ঘোষণার সময় (১৫ সেকেন্ড ক্যাশ, যাতে ডাটাবেসে বারবার না যেতে হয়)
+let bcCache = { at: 0, val: 0 };
+async function getBroadcastAt() {
+  if (Date.now() - bcCache.at < 15000) return bcCache.val;
+  const m = await db.get('meta', 'broadcast');
+  bcCache = { at: Date.now(), val: (m && m.lastAt) || 0 };
+  return bcCache.val;
+}
+const clearBroadcastCache = () => { bcCache = { at: 0, val: 0 }; };
+// ইউজারের তথ্য + নতুন নোটিফিকেশন আছে কি না জানার তথ্য
+async function userView(u) {
+  return {
+    ...publicUser(u),
+    notifAt: Math.max(u.lastNotifAt || 0, await getBroadcastAt()),
+    seenAt: u.notifSeenAt || u.createdAt || 0,
+  };
+}
+
 /* ---------------- লেজার (প্রতিটি টাকার হিসাব) ---------------- */
 function ledgerDoc(uid, type, amount, balanceAfter, ref, note) {
   const id = genId();
@@ -141,5 +164,5 @@ module.exports = {
   OPERATORS, isPhone, detectOperator, HttpError, wrap, genId, shortNo, now, startOfTodayBD,
   DEFAULT_SETTINGS, getSettings, clearSettingsCache,
   IS_PROD, signUser, signAdmin, requireUser, requireAdmin, safeEqual, publicUser,
-  ledgerDoc, notifDoc, str, int,
+  ledgerDoc, notifDoc, str, int, bdDate, statsId, userView, clearBroadcastCache,
 };

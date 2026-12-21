@@ -32,21 +32,18 @@ const stripUser = (u) => { const { passHash, ...rest } = u; return { ...rest, ph
 
 /* ---------- ড্যাশবোর্ড ---------- */
 router.get('/stats', wrap(async (_req, res) => {
-  const [users, pendingOrders, processingOrders, pendingDeposits] = await Promise.all([
+  // কম ডাটাবেস-রিড লাগে এমনভাবে: ৪টা কাউন্ট + আজকের হিসাবের ১টা ডক
+  const [users, pendingOrders, processingOrders, pendingDeposits, day] = await Promise.all([
     db.count('users'), db.count('orders', ['status', 'pending']),
     db.count('orders', ['status', 'processing']), db.count('deposits', ['status', 'pending']),
+    db.get('stats', L.statsId()),
   ]);
-  const since = L.startOfTodayBD();
-  const recent = await db.list('orders', { limit: 500 });
-  const today = recent.filter((o) => o.createdAt >= since);
-  const sum = (arr) => arr.reduce((a, o) => a + o.amount, 0);
-  const done = today.filter((o) => o.status === 'completed');
   res.json({
     ok: true,
     stats: {
       users, pendingOrders, processingOrders, pendingDeposits,
-      todayOrders: today.length, todayCompleted: done.length, todayCompletedAmount: sum(done),
-      todayOpenAmount: sum(today.filter((o) => o.status === 'pending' || o.status === 'processing')),
+      todayOrders: (day && day.orders) || 0, todayCompleted: (day && day.completed) || 0,
+      todayCompletedAmount: (day && day.completedAmount) || 0,
     },
   });
 }));
@@ -84,7 +81,7 @@ router.post('/deposits/:id/approve', wrap(async (req, res) => {
     const u = await t.get('users', d.uid);
     if (!u) throw new HttpError(404, 'ইউজার পাওয়া যায়নি');
     const nb = u.balance + d.amount;
-    t.update('users', u.id, { balance: nb });
+    t.update('users', u.id, { balance: nb, lastNotifAt: L.now() });
     t.update('deposits', d.id, { status: 'approved', updatedAt: L.now(), note: L.str(req.body.note, 200) });
     const [lid, ldoc] = L.ledgerDoc(u.id, 'deposit', d.amount, nb, d.id, `ব্যালেন্স যোগ (${d.method}) TrxID ${d.trxId}`);
     t.set('ledger', lid, ldoc);
@@ -103,7 +100,9 @@ router.post('/deposits/:id/reject', wrap(async (req, res) => {
     if (!d) throw new HttpError(404, 'রিকোয়েস্ট পাওয়া যায়নি');
     if (d.status !== 'pending') throw new HttpError(409, 'এই রিকোয়েস্ট আগেই নিষ্পত্তি হয়েছে');
     const note = L.str(req.body.note, 200) || 'পেমেন্ট যাচাই করা যায়নি';
+    const ru = await t.get('users', d.uid);
     t.update('deposits', d.id, { status: 'rejected', updatedAt: L.now(), note });
+    if (ru) t.update('users', ru.id, { lastNotifAt: L.now() });
     const [nid, ndoc] = L.notifDoc(d.uid, 'ডিপোজিট বাতিল হয়েছে', `৳${d.amount} (TrxID ${d.trxId}) — ${note}`, 'deposit', d.id);
     t.set('notifications', nid, ndoc);
     return { ...d, status: 'rejected', note, _n: ndoc };
@@ -216,6 +215,8 @@ router.post('/broadcasts', wrap(async (req, res) => {
   if (title.length < 2 || body.length < 2) throw new HttpError(400, 'শিরোনাম ও বার্তা দিন');
   const id = L.genId();
   await db.set('broadcasts', id, { title, body, createdAt: L.now() });
+  await db.set('meta', 'broadcast', { lastAt: L.now() });
+  L.clearBroadcastCache();
   push.safe(push.broadcast(title, body));
   res.json({ ok: true, id });
 }));
